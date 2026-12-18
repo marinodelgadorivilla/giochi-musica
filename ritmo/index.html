@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure e pause</title>
+<meta name="claude:search" content="Gioco didattico sul ritmo: figure musicali e pause (semibreve, minima, semiminima, croma) disegnate sul pentagramma. Undici livelli: riconoscere figure e pause, la loro durata in tempi, equivalenze tra figure, figure con il punto di valore, somme di durate, figure mancanti in una misura da 4 tempi e note unite da legature di valore. Pulsanti grandi, campanellino per la risposta giusta e contatore degli errori; quando si batte il proprio record (meno errori, o stessi errori in meno tempo) parte una festa con coriandoli.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#0e3a44;--bg2:#0a2c34;--ink:#f4fbfb;--soft:#a9cfd3;--acc:#ff7a4d;--ok:#3fd17f;--bad:#ff5468;--paper:#fdf8e6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Lexend,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #ffd24a;outline-offset:3px}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg2)}
+header h1{font-size:22px;margin:0;flex:1;font-weight:700}
+.badge{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--soft);min-width:56px}
+.badge b{display:grid;place-items:center;min-width:44px;height:44px;padding:0 10px;border-radius:22px;font-size:20px;color:#fff;background:var(--ok)}
+#errB b{background:var(--bad)}
+.ib{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);display:grid;place-items:center}
+.ib svg{width:24px;height:24px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px}
+.meter{width:min(560px,100%);display:flex;gap:4px}
+.meter i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14)}
+.meter i.on{background:var(--ok)}
+.card{background:var(--paper);border-radius:24px;padding:10px 14px;box-shadow:0 10px 0 rgba(0,0,0,.25);width:min(560px,100%);position:relative}
+.card svg{display:block;width:100%;height:auto}
+#tag{position:absolute;top:12px;left:16px;font-size:14px;font-weight:600;color:#0e3a44;background:#e3f3f1;border-radius:10px;padding:4px 10px}
+#tag:empty{display:none}
+#word{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(26px,7vw,40px);font-weight:700;color:#23303a;text-align:center;padding:40px 16px 10px}
+#word:empty{display:none}
+#q{margin:0;text-align:center;font-size:21px;font-weight:600;max-width:600px}
+#ans{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:760px}
+#ans button{min-width:78px;min-height:60px;padding:6px 16px;border-radius:14px;font-size:20px;font-weight:600;color:#fff;background:#3a6f7a;box-shadow:0 5px 0 rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;line-height:1.1}
+#ans button.pic{background:var(--paper);padding:4px 8px;width:92px}
+#ans button.pic svg{width:72px;height:auto;display:block}
+#ans button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+#ans button.no{opacity:.3;pointer-events:none}
+#ans button.yes{outline:4px solid var(--ok);outline-offset:2px}
+.overlay{position:fixed;inset:0;z-index:5;background:rgba(6,30,36,.88);display:grid;place-items:center;padding:16px}
+.overlay[hidden]{display:none}
+.panel{background:var(--bg);border:3px solid rgba(255,255,255,.12);border-radius:24px;padding:24px;width:min(480px,100%);text-align:center;max-height:100%;overflow:auto}
+.panel h2{font-size:34px;line-height:1.05;margin:4px 0 10px}
+.panel p{color:var(--soft);margin:0 0 14px}
+.lv{list-style:none;padding:0;margin:0 0 12px;text-align:left;font-size:15px;color:var(--soft);display:grid;gap:4px}
+.lv b{color:var(--ink);display:inline-block;width:1.6em}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;text-align:left;margin:10px 0}
+.seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:10px;background:none;color:var(--soft);font-size:16px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:600}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;background:var(--bg2);color:var(--ink);padding:0 10px;width:100%}
+.big{margin-top:16px;width:100%;min-height:58px;border-radius:16px;background:var(--acc);color:#fff;font-size:22px;font-weight:700;box-shadow:0 5px 0 #b84a26}
+.stats{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.stats div{background:var(--bg2);border-radius:14px;padding:8px 16px;color:var(--soft);font-size:14px}
+.stats b{display:block;color:var(--ink);font-size:26px}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pop{animation:pop .3s}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+#confetti{position:fixed;inset:0;z-index:6;pointer-events:none;width:100%;height:100%}
+.rec{font-weight:600;color:#ffd24a!important}
+.party h2{color:#ffd24a;animation:boom .6s}
+@keyframes boom{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:520px){header h1{font-size:18px}#q{font-size:18px}#ans button{min-width:64px;font-size:17px}#ans button.pic{width:76px}#ans button.pic svg{width:58px}}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menuBtn" aria-label="Ricomincia e impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1>Figure e pause</h1>
+  <button class="ib" id="sndBtn" aria-label="Ascolta il ritmo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" stroke-linecap="round"/></svg></button>
+  <div class="badge" id="errB"><b id="err">0</b>errori</div>
+  <div class="badge"><b id="lvl">1</b>livello</div>
+</header>
+
+<main>
+  <div class="meter" id="meter" aria-label="Livelli superati"></div>
+  <div class="card" id="card"><span id="tag"></span><svg id="staff" viewBox="0 0 320 170" role="img" aria-label="Figure sul pentagramma"></svg><div id="word"></div></div>
+  <p id="q"></p>
+  <div id="ans"></div>
+</main>
+
+<div class="overlay" id="start">
+  <div class="panel pop">
+    <h2>Figure e pause</h2>
+    <p>Riconosci le figure musicali e le pause, la loro durata e le loro combinazioni. Per salire di livello bisogna rispondere giusto a tutte le domande; gli errori vengono contati.</p>
+    <ol class="lv" id="lvList"></ol>
+    <div class="opt"><span>Parti dal livello</span><select id="from"></select></div>
+    <div class="opt"><span>Suono</span><div class="seg" data-k="sound"><button data-v="on">Sì</button><button data-v="off">No</button></div></div>
+    <button class="big" id="go">Inizia</button>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="panel pop">
+    <h2 id="endTitle">Tutti i livelli completati</h2>
+    <p id="endText"></p>
+    <p id="recText" class="rec"></p>
+    <div class="stats"><div><b id="eErr">0</b>errori</div><div><b id="eTime">0:00</b>tempo</div></div>
+    <button class="big" id="again">Gioca ancora</button>
+  </div>
+</div>
+
+<canvas id="confetti" hidden></canvas>
+<script>
+{
+// la tabella: figura, durata in tempi, scrittura della durata
+const F=[
+  {n:'semibreve',d:4,t:'4 tempi'},
+  {n:'minima',d:2,t:'2 tempi'},
+  {n:'semiminima',d:1,t:'1 tempo'},
+  {n:'croma',d:.5,t:'1/8'}];
+// la semicroma è stata tolta su richiesta: il disegno resta in draw() ma non viene più usato
+// colori usati solo per i coriandoli della festa
+const COL=['#e53935','#fb8c00','#43a047','#1e88e5','#8e24aa'];
+const LEVELS=[
+  'Riconosci la figura',
+  'Riconosci la pausa',
+  'Quanto dura la figura?',
+  'Quanto dura la pausa?',
+  'Trova il disegno giusto',
+  'Dalla durata alla figura',
+  'Equivalenze tra figure',
+  'Il punto di valore',
+  'Somma le durate',
+  'Completa la misura da 4 tempi',
+  'Legature di valore'];
+// numero interno delle domande per ogni livello, nell'ordine mostrato (11 = punto di valore)
+const IDS=[1,2,3,4,5,6,7,11,8,9,10];
+const S={sound:'on',color:'on'};
+try{const v=JSON.parse(localStorage.getItem('ritmoFig')||'{}');S.sound=v.sound||S.sound;S.color=v.color||S.color}catch(e){}
+let lvl=1,first=1,err=0,cur=null,queue=[],size=0,t0=0,lock=false;
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const ink=i=>'#1d1d2b';
+const pname=i=>'pausa di '+F[i].n;
+// durate scritte come nel libro: 1½, ¾, 2¼ ...
+// sotto il tempo: 1/8 = croma; sopra: "2 tempi e mezzo"
+const tempi=x=>{if(x<1)return '1/8';const w=Math.floor(x);return w+(w===1?' tempo':' tempi')+(x-w?' e mezzo':'')};
+// totali ammessi: sotto il tempo, oppure tempi interi o con mezzo (niente quarti)
+const okv=v=>v>0&&(v*2)%1===0;
+
+// ---- disegno: pentagramma con base (5ª riga in basso) a y=120, spazio 14 ----
+const BASE=120,G=14;
+function lines(x1,x2){let s='';for(let i=0;i<5;i++){const y=BASE-i*G;s+=`<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="#23303a" stroke-width="2"/>`}return s}
+// sym = {i: indice figura, p: true se pausa}
+function draw(sym,cx){
+  const c=ink(sym.i),i=sym.i;
+  if(sym.p){
+    if(i===0)return `<rect x="${cx-11}" y="${BASE-3*G}" width="22" height="8" fill="${c}"/>`;
+    if(i===1)return `<rect x="${cx-11}" y="${BASE-2*G-8}" width="22" height="8" fill="${c}"/>`;
+    if(i===2)return `<path d="M${cx-5} ${BASE-55}L${cx+6} ${BASE-41}L${cx-4} ${BASE-29}L${cx+7} ${BASE-16}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M${cx+7} ${BASE-16}C${cx-6} ${BASE-22} ${cx-9} ${BASE-10} ${cx} ${BASE-2}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+    const hook=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.6" fill="${c}"/><path d="M${x-2} ${y+3}Q${x+6} ${y+8} ${x+12} ${y-3}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`;
+    if(i===3)return hook(cx-6,BASE-38)+`<path d="M${cx+6} ${BASE-41}L${cx-3} ${BASE-10}" stroke="${c}" stroke-width="2.8" stroke-linecap="round"/>`;
+    return hook(cx-4,BASE-38)+hook(cx-9,BASE-24)+`<path d="M${cx+8} ${BASE-41}L${cx-4} ${BASE+2}" stroke="${c}" stroke-width="2.8" stroke-linecap="round"/>`;
+  }
+  const cy=BASE-2.5*G; // testa nel terzo spazio, come nella tabella
+  if(sym.dot)return draw({i},cx)+`<circle cx="${cx+(i?17:21)}" cy="${cy}" r="3.6" fill="${c}"/>`;
+  if(i===0)return `<ellipse cx="${cx}" cy="${cy}" rx="12" ry="7.6" fill="${c}"/><ellipse cx="${cx}" cy="${cy}" rx="4.6" ry="6.4" transform="rotate(-40 ${cx} ${cy})" fill="#fdf8e6"/>`;
+  const sx=cx-9,sy=cy+50;
+  let s=`<line x1="${sx}" x2="${sx}" y1="${cy+2}" y2="${sy}" stroke="${c}" stroke-width="2.6"/>`;
+  s+=i===1?`<ellipse cx="${cx}" cy="${cy}" rx="9.4" ry="6.4" transform="rotate(-22 ${cx} ${cy})" fill="none" stroke="${c}" stroke-width="3"/>`
+          :`<ellipse cx="${cx}" cy="${cy}" rx="10" ry="7.2" transform="rotate(-22 ${cx} ${cy})" fill="${c}"/>`;
+  const flag=y=>`<path d="M${sx} ${y}C${sx+2} ${y-9} ${sx+17} ${y-12} ${sx+13} ${y-28}C${sx+14} ${y-18} ${sx+6} ${y-15} ${sx} ${y-10}Z" fill="${c}"/>`;
+  if(i>=3)s+=flag(sy);
+  if(i===4)s+=flag(sy-11);
+  return s;
+}
+// pentagramma grande con una o più figure; opz. tempo 4/4 e casella "?"
+function staff(syms,opt={}){
+  if(!syms.length)return lines(20,300);
+  const n=syms.length+(opt.gap?1:0),left=opt.ts?70:40,w=280-left;
+  let s=lines(20,300);
+  if(opt.ts)s+=`<text x="34" y="${BASE-2*G-2}" font-size="30" font-weight="700" text-anchor="middle" fill="#23303a" font-family="Lexend,sans-serif">4</text><text x="34" y="${BASE-2}" font-size="30" font-weight="700" text-anchor="middle" fill="#23303a" font-family="Lexend,sans-serif">4</text>`;
+  syms.forEach((sym,k)=>{s+=draw(sym,left+w*(k+.5)/n)});
+  if(opt.gap){const x=left+w*(n-.5)/n;s+=`<rect x="${x-17}" y="${BASE-62}" width="34" height="68" rx="8" fill="#ffe9a8" stroke="#e0a000" stroke-width="2" stroke-dasharray="5 4"/><text x="${x}" y="${BASE-16}" font-size="32" font-weight="700" text-anchor="middle" fill="#a06a00" font-family="Lexend,sans-serif">?</text>`}
+  if(opt.tie)for(let k=0;k<syms.length-1;k++){const x1=left+w*(k+.5)/n+5,x2=left+w*(k+1.5)/n-5,m=(x1+x2)/2,y=BASE-2.5*G-9;s+=`<path d="M${x1} ${y}Q${m} ${y-20} ${x2} ${y}Q${m} ${y-12} ${x1} ${y}Z" fill="#23303a"/>`}
+  if(opt.ts)s+=`<line x1="300" x2="300" y1="${BASE-4*G}" y2="${BASE}" stroke="#23303a" stroke-width="2.5"/>`;
+  return s;
+}
+const mini=sym=>`<svg viewBox="0 52 64 92" aria-hidden="true">${lines(2,62)}${draw(sym,34)}</svg>`;
+
+// ---- domande per livello ----
+const symName=s=>s.p?pname(s.i):F[s.i].n+(s.dot?' puntata':'');
+function opts(correct,pool,k){return shuffle([correct,...shuffle(pool.filter(x=>x!==correct)).slice(0,k-1)])}
+function build(L){
+  const idx=[0,1,2,3],qs=[];
+  if(L===1)shuffle(idx).forEach(i=>qs.push({syms:[{i}],q:'Come si chiama questa figura?',a:F[i].n,ch:F.map(f=>f.n)}));
+  if(L===2)shuffle(idx).forEach(i=>qs.push({syms:[{i,p:1}],q:'Di quale figura è questa pausa?',a:pname(i),ch:idx.map(pname)}));
+  if(L===3)shuffle(idx).forEach(i=>qs.push({syms:[{i}],q:'Quanto dura questa figura?',a:F[i].t,ch:F.map(f=>f.t)}));
+  if(L===4)shuffle(idx).forEach(i=>qs.push({syms:[{i,p:1}],q:'Quanto dura questa pausa?',a:F[i].t,ch:F.map(f=>f.t)}));
+  if(L===5){
+    // dal nome al disegno, mescolando figure e pause (anche semibreve/minima che si somigliano)
+    const all=shuffle(idx.flatMap(i=>[{i},{i,p:1}])).slice(0,6);
+    all.forEach(s=>{
+      const sim=s.i<2?[{i:1-s.i,p:s.p},{i:s.i,p:!s.p}]:[{i:s.i,p:!s.p}];
+      const rest=shuffle(idx.flatMap(i=>[{i},{i,p:1}]).filter(o=>!(o.i===s.i&&!!o.p===!!s.p)&&!sim.some(m=>m.i===o.i&&!!m.p===!!o.p)));
+      const ch=shuffle([s,...sim,...rest].slice(0,4));
+      qs.push({word:symName(s),q:'Quale disegno corrisponde a questo nome?',a:symName(s),pics:ch});
+    });
+  }
+  if(L===6){
+    shuffle(idx.flatMap(i=>[{i},{i,p:1}])).slice(0,6).forEach(s=>{
+      const ch=shuffle([s,...shuffle(idx.filter(i=>i!==s.i)).slice(0,3).map(i=>({i,p:s.p}))]);
+      qs.push({word:F[s.i].t,q:s.p?'Quale pausa dura '+F[s.i].t+'?':'Quale figura dura '+F[s.i].t+'?',a:symName(s),pics:ch});
+    });
+  }
+  if(L===7){
+    // quante figure piccole fanno una figura grande
+    const pairs=[];for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)pairs.push([a,b]);
+    shuffle(pairs).slice(0,6).forEach(([a,b])=>{
+      const r=F[a].d/F[b].d,plur={semibreve:'semibrevi',minima:'minime',semiminima:'semiminime',croma:'crome',semicroma:'semicrome'}[F[b].n];
+      qs.push({syms:[{i:a},{i:b}],q:`Quante ${plur} servono per fare una ${F[a].n}?`,a:String(r),ch:['2','3','4','6','8']});
+    });
+  }
+  if(L===8){
+    // somma di 2 o 3 simboli (figure e pause): quanti tempi in tutto?
+    for(let k=0;k<6;k++){
+      const n=k<3?2:3;let syms,tot;
+      do{syms=[];for(let j=0;j<n;j++)syms.push({i:pick([0,1,1,2,2,2,3,3]),p:Math.random()<.35?1:0});tot=syms.reduce((t,s)=>t+F[s.i].d,0)}while(!okv(tot)||tot>8);
+      const pool=[...new Set([tot,tot+.5,tot-.5,tot+1,tot-1,tot*2,tot+2])].filter(x=>okv(x)&&x!==tot);
+      const ch=shuffle([tot,...shuffle(pool).slice(0,3)]).map(tempi);
+      qs.push({syms,q:'Quanti tempi durano in tutto? (anche le pause contano)',a:tempi(tot),ch});
+    }
+  }
+  if(L===9){
+    // misura da 4 tempi con una figura mancante
+    const bars=[];let tries=0;
+    while(bars.length<6&&tries++<2000){
+      const miss=pick([1,2,2,3,3]),syms=[];let left=4-F[miss].d;
+      while(left>0){const ok=idx.filter(i=>i>0&&F[i].d<=left);const i=pick(ok);syms.push({i,p:Math.random()<.25?1:0});left-=F[i].d}
+      if(syms.length>5)continue;
+      const key=miss+':'+syms.map(s=>s.i).join();if(bars.some(b=>b.key===key))continue;
+      bars.push({key,miss,syms:shuffle(syms)});
+    }
+    bars.forEach(b=>qs.push({syms:b.syms,gap:1,ts:1,q:'Quale figura manca per arrivare a 4 tempi?',a:F[b.miss].n,pics:[1,2,3].map(i=>({i}))}));
+  }
+  if(L===11){
+    // il punto di valore aggiunge metà della durata della figura
+    // senza la croma puntata, che varrebbe croma + semicroma
+    shuffle([0,1,2]).forEach(i=>{
+      const d=F[i].d*1.5,pool=[...new Set([F[i].d,F[i].d*2,d+.5,d-.5,d+1,F[i].d+.25])].filter(v=>okv(v)&&v!==d);
+      qs.push({syms:[{i,dot:1}],q:'Quanto dura questa '+F[i].n+' con il punto di valore?',a:tempi(d),ch:shuffle([d,...shuffle(pool).slice(0,3)]).map(tempi)});
+    });
+    shuffle([0,1,2]).slice(0,2).forEach(i=>{
+      const d=F[i].d*1.5,ch=shuffle([{i,dot:1},{i},...[0,1,2].filter(j=>j!==i).map(j=>({i:j,dot:1}))]);
+      qs.push({word:tempi(d),q:'Quale figura dura '+tempi(d)+'?',a:symName({i,dot:1}),pics:ch});
+    });
+  }
+  if(L===10){
+    // note legate: la durata si somma e la nota suona una volta sola
+    const sums=[];let tries=0;
+    while(sums.length<6&&tries++<2000){
+      const n=sums.length<4?2:3,syms=[];
+      for(let j=0;j<n;j++)syms.push({i:pick([0,1,1,2,2,2,3,3])});
+      syms.sort((a,b)=>a.i-b.i);
+      const tot=syms.reduce((t,s)=>t+F[s.i].d,0),key=syms.map(s=>s.i).join();
+      if(tot>8||!okv(tot)||sums.some(x=>x.key===key))continue;
+      sums.push({key,syms,tot});
+    }
+    sums.forEach((x,k)=>{
+      const one=F.findIndex(f=>f.d===x.tot);
+      if(one>=0&&k%2)qs.push({syms:x.syms,tie:1,q:'Quale figura sola dura come queste note legate?',a:F[one].n,pics:[0,1,2,3].map(i=>({i}))});
+      else{
+        const pool=[...new Set([x.tot+.5,x.tot-.5,x.tot+1,x.tot-1,x.tot+2])].filter(v=>okv(v)&&v!==x.tot);
+        qs.push({syms:x.syms,tie:1,q:'Le note sono unite dalla legatura di valore: quanto dura il suono in tutto?',a:tempi(x.tot),ch:shuffle([x.tot,...shuffle(pool).slice(0,3)]).map(tempi)});
+      }
+    });
+  }
+  return qs;
+}
+
+// ---- suoni ----
+let ac;
+const actx=()=>ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+function tone(f,type,at,dur,vol){const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(vol,t+at+.005);g.gain.exponentialRampToValueAtTime(.0001,t+at+dur);
+  o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+dur+.05);return o}
+function sfx(good){
+  if(S.sound!=='on')return;
+  try{actx();
+    if(good)[[1568,0],[2093,.12]].forEach(([f,at])=>{tone(f,'sine',at,.9,.22);tone(f*2.76,'sine',at,.4,.05);tone(f*5.4,'sine',at,.2,.02)});
+    else{const o=tone(196,'square',0,.45,.09);o.frequency.linearRampToValueAtTime(110,ac.currentTime+.4);tone(98,'sawtooth',0,.45,.06)}
+  }catch(e){}
+}
+// ascolta il ritmo: un tic per ogni tempo, la nota suona per la sua durata, la pausa tace
+function playRhythm(syms,tie){
+  if(tie)syms=[{i:0,d:syms.reduce((t,s)=>t+F[s.i].d,0)}];
+  if(S.sound!=='on'||!syms||!syms.length)return;
+  try{actx();
+    const len=s=>s.d||F[s.i].d*(s.dot?1.5:1),beat=.6,tot=syms.reduce((t,s)=>t+len(s),0);
+    for(let b=0;b<Math.ceil(tot);b++)tone(b?1000:1400,'square',.05+b*beat,.04,.05);
+    let at=.05;
+    syms.forEach(s=>{const dur=len(s)*beat;if(!s.p){tone(523,'triangle',at,dur*.92,.28);tone(1046,'sine',at,dur*.6,.05)}at+=dur});
+  }catch(e){}
+}
+
+// ---- gioco ----
+function drawMeter(done){$('meter').innerHTML=LEVELS.map((_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}
+function show(){
+  $('staff').innerHTML=cur.syms?staff(cur.syms,cur):lines(20,300).replace(/stroke="#23303a"/g,'stroke="#e6dfc4"');
+  $('word').textContent=cur.word||'';
+  $('q').textContent=cur.q;
+  $('sndBtn').style.visibility=cur.syms?'visible':'hidden';
+}
+function next(){
+  if(!queue.length){queue=build(IDS[lvl-1]);size=queue.length}
+  cur=queue.shift();lock=false;
+  show();
+  $('tag').textContent='Livello '+lvl+' · domanda '+(size-queue.length)+' di '+size;
+  if(cur.pics)$('ans').innerHTML=cur.pics.map(s=>`<button class="pic" data-v="${symName(s)}" aria-label="${symName(s)}">${mini(s)}</button>`).join('');
+  else $('ans').innerHTML=cur.ch.map(c=>{return `<button data-v="${c}">${c}</button>`}).join('');
+  $('card').classList.remove('pop');void $('card').offsetWidth;$('card').classList.add('pop');
+}
+function answer(btn){
+  if(lock||!cur)return;
+  if(btn.dataset.v===cur.a){
+    lock=true;sfx(true);btn.classList.add('yes');
+    $('tag').textContent='Giusto: '+cur.a;
+    if(cur.gap){const m=F.findIndex(f=>f.n===cur.a);$('staff').innerHTML=staff([...cur.syms,{i:m}],{ts:1})}
+    else if(cur.pics){const sy=cur.pics.find(x=>symName(x)===cur.a);$('word').textContent='';$('staff').innerHTML=staff([sy])}
+    setTimeout(()=>{
+      if(queue.length)return next();
+      drawMeter(lvl);
+      if(lvl>=LEVELS.length)return finish();
+      lvl++;$('lvl').textContent=lvl;next();
+    },cur.gap?1300:800);
+  }else{
+    sfx(false);err++;$('err').textContent=err;btn.classList.add('no');
+    $('card').classList.remove('shake');void $('card').offsetWidth;$('card').classList.add('shake');
+  }
+}
+const clock=sec=>Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+// record salvato in questo browser, uno per ogni livello di partenza
+function finish(){
+  const sec=Math.round((Date.now()-t0)/1000);
+  let recs={};try{recs=JSON.parse(localStorage.getItem('ritmoRec')||'{}')}catch(e){}
+  const old=recs[first],better=old&&(err<old.e||(err===old.e&&sec<old.t));
+  if(!old||better){recs[first]={e:err,t:sec};try{localStorage.setItem('ritmoRec',JSON.stringify(recs))}catch(e){}}
+  $('endTitle').textContent=better?'Nuovo record!':'Tutti i livelli completati';
+  $('endText').textContent=err===0?'Tutte le risposte giuste senza errori.':'Conosci le figure, le pause e le loro durate.';
+  const from=first>1?' (partendo dal livello '+first+')':'';
+  $('recText').textContent=better?'Record di prima: '+old.e+' errori in '+clock(old.t)+from
+    :old?'Record da battere: '+old.e+' errori in '+clock(old.t)+from
+    :'Questo è il primo record'+from+'. Premi Gioca ancora e prova a batterlo!';
+  $('eErr').textContent=err;$('eTime').textContent=clock(sec);
+  $('end').querySelector('.panel').classList.toggle('party',!!better);
+  $('end').hidden=false;$('again').focus();
+  if(better)party();
+}
+// festa: coriandoli e fanfara
+function party(){
+  if(S.sound==='on')try{actx();[[523,0],[659,.15],[784,.3],[1046,.45],[784,.62],[1046,.75]].forEach(([f,at],k)=>{tone(f,'triangle',at,k===5?1.2:.3,.25);tone(f*2,'sine',at,.25,.05)})}catch(e){}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('confetti'),c=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight;cv.hidden=false;
+  const ps=Array.from({length:180},()=>({x:Math.random()*W,y:-Math.random()*H*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6,a:Math.random()*6,s:5+Math.random()*7,col:pick(COL.concat(['#ffd24a','#3fd17f']))}));
+  const t1=performance.now();
+  (function frame(t){
+    c.clearRect(0,0,W,H);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=.1;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.col;c.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);c.restore()});
+    if(t-t1<4500)requestAnimationFrame(frame);else{c.clearRect(0,0,W,H);cv.hidden=true}
+  })(t1);
+}
+function start(){
+  first=+$('from').value||1;lvl=first;err=0;queue=[];t0=Date.now();
+  try{localStorage.setItem('ritmoFig',JSON.stringify(S))}catch(e){}
+  $('err').textContent=0;$('lvl').textContent=lvl;
+  $('start').hidden=true;$('end').hidden=true;
+  drawMeter(lvl-1);next();
+}
+$('lvList').innerHTML=LEVELS.map((t,i)=>`<li><b>${i+1}</b>${t}</li>`).join('');
+$('from').innerHTML=LEVELS.map((t,i)=>`<option value="${i+1}">${i+1}. ${t}</option>`).join('');
+document.querySelectorAll('.seg').forEach(seg=>{
+  const k=seg.dataset.k,sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
+  sync();seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;sync()}});
+});
+$('go').onclick=start;
+$('again').onclick=()=>{$('end').hidden=true;$('confetti').hidden=true;start()};
+$('menuBtn').onclick=()=>{$('start').hidden=false;$('go').focus()};
+$('sndBtn').onclick=()=>playRhythm(cur&&cur.syms,cur&&cur.tie);
+$('ans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b)});
+document.addEventListener('keydown',e=>{
+  if(!$('start').hidden||!$('end').hidden)return;
+  const b=$('ans').children[+e.key-1];if(b)answer(b);
+});
+drawMeter(0);
+$('staff').innerHTML=lines(20,300);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giochi di musica</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0e3a44;color:#f4fbfb;font:17px/1.4 Lexend,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:32px 16px}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 8px}
+p{color:#a9cfd3;margin:0 0 28px;text-align:center}
+nav{display:grid;gap:14px;width:min(520px,100%)}
+a{display:block;background:#fdf8e6;color:#0e3a44;text-decoration:none;border-radius:20px;padding:18px 22px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+a b{display:block;font-size:24px}
+a span{font-size:15px;color:#3a6f7a}
+a:focus-visible{outline:3px solid #ffd24a;outline-offset:3px}
+</style>
+</head>
+<body>
+<h1>Giochi di musica</h1>
+<p>Scegli un gioco</p>
+<nav>
+  <a href="nota/"><b>Indovina la nota</b><span>Leggi le note in chiave di violino</span></a>
+  <a href="ritmo/"><b>Figure e pause</b><span>Figure musicali, pause e durate</span></a>
+  <a href="strumenti/"><b>Indovina lo strumento</b><span>Ascolta e riconosci gli strumenti dell'orchestra</span></a>
+  <a href="strumenti/solo-foto/"><b>Indovina lo strumento (solo foto)</b><span>La stessa sfida, senza i nomi sotto le foto</span></a>
+</nav>
+</body>
+</html>

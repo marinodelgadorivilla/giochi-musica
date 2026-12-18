@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indovina la nota</title>
+<meta name="claude:search" content="Gioco didattico di lettura delle note in chiave di violino: compare una nota sul pentagramma e si sceglie il suo nome tra i pulsanti Do, Re, Mi. Undici livelli: si parte dal Si, poi La, Sol, fino al Do e alle note alte fino al Fa; in ogni livello si devono indovinare tutte le note per salire; note colorate per alunni con DSA, campanellino per la risposta giusta, suono d'errore, contatore degli errori e festa con coriandoli per ogni nuovo record.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#0e3a44;--bg2:#0a2c34;--ink:#f4fbfb;--soft:#a9cfd3;--acc:#ff7a4d;--ok:#3fd17f;--bad:#ff5468;--paper:#fdf8e6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Lexend,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #ffd24a;outline-offset:3px}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg2)}
+header h1{font-size:22px;margin:0;flex:1;font-weight:700}
+.badge{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--soft);min-width:56px}
+.badge b{display:grid;place-items:center;min-width:44px;height:44px;padding:0 10px;border-radius:22px;font-size:20px;color:#fff;background:var(--ok)}
+#errB b{background:var(--bad)}
+.ib{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);display:grid;place-items:center}
+.ib svg{width:24px;height:24px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px}
+.meter{width:min(560px,100%);display:flex;gap:4px}
+.meter i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14)}
+.meter i.on{background:var(--ok)}
+.card{background:var(--paper);border-radius:24px;padding:10px 14px;box-shadow:0 10px 0 rgba(0,0,0,.25);width:min(560px,100%);position:relative}
+.card svg{display:block;width:100%;height:auto}
+#tag{position:absolute;top:12px;left:16px;font-size:14px;font-weight:600;color:#0e3a44;background:#e3f3f1;border-radius:10px;padding:4px 10px}
+#tag:empty{display:none}
+.prompt{color:var(--soft);margin:0;text-align:center;font-size:16px}
+#ans{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:760px}
+#ans button{min-width:78px;height:60px;padding:0 14px;border-radius:14px;font-size:22px;font-weight:600;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.28)}
+#ans button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+#ans button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#ans button .up{width:22px;height:13px;margin:-4px 0 3px}
+#ans button.no{opacity:.3;pointer-events:none}
+.overlay{position:fixed;inset:0;z-index:5;background:rgba(6,30,36,.88);display:grid;place-items:center;padding:16px}
+.overlay[hidden]{display:none}
+.panel{background:var(--bg);border:3px solid rgba(255,255,255,.12);border-radius:24px;padding:24px;width:min(460px,100%);text-align:center;max-height:100%;overflow:auto}
+.panel h2{font-size:34px;line-height:1.05;margin:4px 0 10px}
+.panel p{color:var(--soft);margin:0 0 14px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;text-align:left;margin:10px 0}
+.seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:10px;background:none;color:var(--soft);font-size:16px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:600}
+.big{margin-top:16px;width:100%;min-height:58px;border-radius:16px;background:var(--acc);color:#fff;font-size:22px;font-weight:700;box-shadow:0 5px 0 #b84a26}
+.stats{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.stats div{background:var(--bg2);border-radius:14px;padding:8px 16px;color:var(--soft);font-size:14px}
+.stats b{display:block;color:var(--ink);font-size:26px}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pop{animation:pop .3s}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.rec{margin:12px 0 0!important;font-size:16px}
+.rec.new{color:#ffd24a!important;font-size:24px;font-weight:700;animation:pop .5s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:520px){header h1{font-size:18px}#ans button{min-width:64px;height:56px;font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menuBtn" aria-label="Ricomincia e impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1>Indovina la nota</h1>
+  <button class="ib" id="sndBtn" aria-label="Riascolta la nota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" stroke-linecap="round"/></svg></button>
+  <div class="badge" id="errB"><b id="err">0</b>errori</div>
+  <div class="badge"><b id="lvl">1</b>livello</div>
+</header>
+
+<main>
+  <div class="meter" id="meter" aria-label="Livelli superati"></div>
+  <div class="card" id="card"><span id="tag"></span><svg id="staff" viewBox="0 0 320 170" role="img" aria-label="Nota sul pentagramma"></svg></div>
+  <div id="ans"></div>
+  <p class="prompt">Scegli il nome della nota sul pentagramma (11 livelli)</p>
+</main>
+
+<div class="overlay" id="start">
+  <div class="panel pop">
+    <h2>Indovina la nota</h2>
+    <p>Leggi la nota in chiave di violino e premi il suo nome. Si parte dal Si; ogni livello aggiunge una nota e per salire bisogna indovinarle tutte. Gli errori vengono contati.</p>
+    <div class="opt"><span>Nomi delle note</span><div class="seg" data-k="names"><button data-v="it">Do Re Mi</button><button data-v="en">C D E</button></div></div>
+    <div class="opt"><span>Note colorate (DSA)</span><div class="seg" data-k="color"><button data-v="on">Sì</button><button data-v="off">No</button></div></div>
+    <div class="opt"><span>Suono</span><div class="seg" data-k="sound"><button data-v="on">Sì</button><button data-v="off">No</button></div></div>
+    <button class="big" id="go">Inizia</button>
+  </div>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="overlay" id="end" hidden>
+  <div class="panel pop">
+    <h2>Livello 11 completato</h2>
+    <p id="endText"></p>
+    <div class="stats"><div><b id="eErr">0</b>errori</div><div><b id="eTime">0:00</b>tempo</div></div>
+    <p id="rec" class="rec"></p>
+    <button class="big" id="again">Gioca ancora</button>
+  </div>
+</div>
+
+<script>
+{
+const IT=['Do','Re','Mi','Fa','Sol','La','Si'],EN=['C','D','E','F','G','A','B'];
+// colori delle note per alunni con DSA: Do rosso, Re arancio, Mi giallo, Fa verde, Sol azzurro, La blu, Si viola
+const COLORS=['#e53935','#fb8c00','#fdd835','#43a047','#29b6f6','#1e40af','#8e24aa'];
+const INK=['#fff','#fff','#2b2100','#fff','#06283d','#fff','#fff'];
+const SEMI=[0,2,4,5,7,9,11];
+// [nota, ottava]: il livello N usa le prime N note (Si, La, Sol... Do, poi Do alto... Fa alto)
+const ORDER=[[6,4],[5,4],[4,4],[3,4],[2,4],[1,4],[0,4],[0,5],[1,5],[2,5],[3,5]];
+const BOTTOM=4*7+2,LEVELS=ORDER.length;
+const S={names:'it',sound:'on',color:'on'};
+try{const v=JSON.parse(localStorage.getItem('gufoNote')||'{}');S.names=v.names||S.names;S.sound=v.sound||S.sound;S.color=v.color||S.color}catch(e){}
+let lvl=1,err=0,cur=null,queue=[],size=0,t0=0,lock=false;
+const $=id=>document.getElementById(id);
+const nm=i=>(S.names==='it'?IT:EN)[i];
+
+function staffSVG(note,color){
+  const g=14,left=20,right=305,base=120;
+  let s='';
+  for(let i=0;i<5;i++){const y=base-i*g;s+=`<line x1="${left}" x2="${right}" y1="${y}" y2="${y}" stroke="#23303a" stroke-width="2"/>`}
+  s+=`<text x="${left+2}" y="${base+10}" font-family="'Noto Music',serif" font-size="88" fill="#23303a">\u{1D11E}</text>`;
+  if(!note)return s;
+  const step=note[1]*7+note[0]-BOTTOM,cx=190,cy=base-step*g/2;
+  for(let k=-2;k>=step;k-=2)s+=`<line x1="${cx-20}" x2="${cx+20}" y1="${base-k*g/2}" y2="${base-k*g/2}" stroke="#23303a" stroke-width="2"/>`;
+  for(let k=10;k<=step;k+=2)s+=`<line x1="${cx-20}" x2="${cx+20}" y1="${base-k*g/2}" y2="${base-k*g/2}" stroke="#23303a" stroke-width="2"/>`;
+  const c=color||'#1d1d2b';
+  s+=step<4?`<line x1="${cx+8.5}" x2="${cx+8.5}" y1="${cy-2}" y2="${cy-46}" stroke="${c}" stroke-width="2.4"/>`
+           :`<line x1="${cx-8.5}" x2="${cx-8.5}" y1="${cy+2}" y2="${cy+46}" stroke="${c}" stroke-width="2.4"/>`;
+  s+=`<ellipse cx="${cx}" cy="${cy}" rx="9.6" ry="7" transform="rotate(-22 ${cx} ${cy})" fill="${c}"/>`;
+  return s;
+}
+const pool=()=>ORDER.slice(0,lvl);
+function drawButtons(){
+  // un pulsante per ogni nota; le note dell'ottava alta hanno la freccia in su
+  const L=pool().slice().sort((a,b)=>(a[1]*7+a[0])-(b[1]*7+b[0]));
+  $('ans').innerHTML=L.map(([i,o])=>`<button data-l="${o*7+i}" aria-label="${nm(i)}${o>4?' alto':''}" style="background:${S.color==='on'?COLORS[i]:'#3a6f7a'};color:${S.color==='on'?INK[i]:'#fff'}">${o>4?'<svg class="up" viewBox="0 0 24 14" aria-hidden="true"><path d="M12 1 L22 12 H2Z" fill="currentColor"/></svg>':''}${nm(i)}</button>`).join('');
+}
+function drawMeter(done){$('meter').innerHTML=Array.from({length:LEVELS},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}
+let ac;
+function sfx(good){
+  if(S.sound!=='on')return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime;
+    const tone=(f,type,at,dur,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(vol,t+at+.005);g.gain.exponentialRampToValueAtTime(.0001,t+at+dur);
+      o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+dur+.05);return o};
+    if(good){ // campanellino: due rintocchi acuti con armonici
+      [[1568,0],[2093,.12]].forEach(([f,at])=>{tone(f,'sine',at,.9,.22);tone(f*2.76,'sine',at,.4,.05);tone(f*5.4,'sine',at,.2,.02)});
+    }else{ // suono d'errore: ronzio grave che scende
+      const o=tone(196,'square',0,.45,.09);o.frequency.linearRampToValueAtTime(110,t+.4);
+      tone(98,'sawtooth',0,.45,.06);
+    }
+  }catch(e){}
+}
+function play(n){
+  if(S.sound!=='on'||!n)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const f=440*2**((12*(n[1]+1)+SEMI[n[0]]-69)/12),t=ac.currentTime;
+    [[1,.32],[2,.08],[3,.04]].forEach(([h,a])=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type=h===1?'triangle':'sine';o.frequency.value=f*h;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2);
+    });
+  }catch(e){}
+}
+function newNote(){
+  // ogni livello chiede tutte le sue note una volta, in ordine casuale
+  if(!queue.length){queue=pool().slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}size=queue.length}
+  const n=queue.shift();
+  cur=n;lock=false;
+  $('ans').querySelectorAll('.no').forEach(b=>b.classList.remove('no'));
+  $('staff').innerHTML=staffSVG(n,S.color==='on'?COLORS[n[0]]:null);
+  $('tag').textContent='Livello '+lvl+' · nota '+(size-queue.length)+' di '+size;
+  $('card').classList.remove('pop');void $('card').offsetWidth;$('card').classList.add('pop');
+  play(n);
+}
+function answer(btn){
+  if(lock||!cur)return;
+  const l=+btn.dataset.l%7;
+  if(+btn.dataset.l===cur[1]*7+cur[0]){
+    lock=true;sfx(true);
+    $('staff').innerHTML=staffSVG(cur,COLORS[l]);
+    $('tag').textContent='Giusto: '+nm(l)+(cur[1]>4?' alto':'');
+    setTimeout(()=>{
+      if(queue.length)return newNote();
+      drawMeter(lvl);
+      if(lvl>=LEVELS)return finish();
+      lvl++;$('lvl').textContent=lvl;
+      drawButtons();newNote();
+    },700);
+  }else{
+    sfx(false);err++;$('err').textContent=err;btn.classList.add('no');
+    $('card').classList.remove('shake');void $('card').offsetWidth;$('card').classList.add('shake');
+  }
+}
+function finish(){
+  const sec=Math.round((Date.now()-t0)/1000);
+  $('endText').textContent=err===0?'Tutte le note riconosciute senza errori.':'Hai riconosciuto tutte le note in chiave di violino.';
+  $('eErr').textContent=err;$('eTime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  // record: meno errori, oppure stessi errori in meno tempo
+  let best=null;try{best=JSON.parse(localStorage.getItem('indovinaRecord')||'null')}catch(e){}
+  const fmt=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+  const beat=best&&(err<best.err||(err===best.err&&sec<best.sec));
+  if(!best||beat){try{localStorage.setItem('indovinaRecord',JSON.stringify({err,sec}))}catch(e){}}
+  const r=$('rec');r.className='rec'+(beat?' new':'');
+  r.textContent=beat?'Nuovo record! Prima: '+best.err+' errori in '+fmt(best.sec)
+    :!best?'Primo record salvato: '+err+' errori in '+fmt(sec)
+    :'Record da battere: '+best.err+' errori in '+fmt(best.sec);
+  $('end').hidden=false;$('again').focus();
+  if(beat)party();
+}
+function party(){
+  if(S.sound==='on')try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;
+    [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64]].forEach(([f,at],k)=>{
+      const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;
+      const d=k===5?.9:.18;g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(.25,t+at+.01);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);
+      o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+d+.05)});
+  }catch(e){}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('fx'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight;
+  const P=Array.from({length:180},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,
+    r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,col:COLORS[Math.floor(Math.random()*7)]}));
+  const t1=performance.now();
+  (function f(now){
+    x.clearRect(0,0,W,H);
+    P.forEach(p=>{p.vy+=.32;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+      x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.col;x.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);x.restore()});
+    if(now-t1<4000)requestAnimationFrame(f);else x.clearRect(0,0,W,H);
+  })(t1);
+}
+function start(){
+  lvl=1;err=0;queue=[];t0=Date.now();
+  try{localStorage.setItem('gufoNote',JSON.stringify(S))}catch(e){}
+  $('err').textContent=0;$('lvl').textContent=1;
+  $('start').hidden=true;$('end').hidden=true;
+  drawMeter(0);drawButtons();newNote();
+}
+document.querySelectorAll('.seg').forEach(seg=>{
+  const k=seg.dataset.k,sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
+  sync();seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;sync()}});
+});
+$('go').onclick=start;
+$('again').onclick=()=>{$('end').hidden=true;$('start').hidden=false};
+$('menuBtn').onclick=()=>{$('start').hidden=false;$('go').focus()};
+$('sndBtn').onclick=()=>play(cur);
+$('ans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b)});
+document.addEventListener('keydown',e=>{
+  if(!$('start').hidden||!$('end').hidden)return;
+  const b=$('ans').children[+e.key-1];if(b)answer(b);
+});
+drawMeter(0);
+$('staff').innerHTML=staffSVG(null);
+}
+</script>
+</body>
+</html>

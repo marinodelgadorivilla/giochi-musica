@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indovina lo strumento</title>
+<meta name="claude:search" content="Gioco didattico di ascolto: si sente una breve frase suonata da uno strumento dell'orchestra e si sceglie lo strumento giusto tra le foto (violino, violoncello, contrabbasso, flauto, oboe, clarinetto, fagotto, corno, tromba, trombone, tuba, marimba, rullante, timpani, gran cassa). Cinque livelli: ogni livello aggiunge strumenti e per salire bisogna riconoscerli tutti; l'ultimo li riunisce tutti. Campanellino per la risposta giusta, suono d'errore, contatore degli errori e pagina per ascoltare tutti gli strumenti.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#0e3a44;--bg2:#0a2c34;--ink:#f4fbfb;--soft:#a9cfd3;--acc:#ff7a4d;--ok:#3fd17f;--bad:#ff5468;--paper:#fdf8e6;--archi:#c97b3a;--legni:#2f9e8f;--ottoni:#e2a72e;--perc:#d9485f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Lexend,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #ffd24a;outline-offset:3px}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg2)}
+header h1{font-size:22px;margin:0;flex:1;font-weight:700}
+.badge{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--soft);min-width:56px}
+.badge b{display:grid;place-items:center;min-width:44px;height:44px;padding:0 10px;border-radius:22px;font-size:20px;color:#fff;background:var(--ok)}
+#errB b{background:var(--bad)}
+.ib{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);display:grid;place-items:center}
+.ib svg{width:24px;height:24px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px}
+.meter{width:min(560px,100%);display:flex;gap:4px}
+.meter i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14)}
+.meter i.on{background:var(--ok)}
+.card{background:var(--paper);color:#23303a;border-radius:24px;padding:46px 14px 16px;box-shadow:0 10px 0 rgba(0,0,0,.25);width:min(560px,100%);position:relative;display:flex;align-items:center;justify-content:center;gap:18px;min-height:190px}
+#tag{position:absolute;top:12px;left:16px;font-size:14px;font-weight:600;color:#0e3a44;background:#e3f3f1;border-radius:10px;padding:4px 10px}
+#tag:empty{display:none}
+#play{width:116px;height:116px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 6px 0 #b84a26;flex:none}
+#play svg{width:52px;height:52px;margin-left:6px}
+#play:active{transform:translateY(3px);box-shadow:0 3px 0 #b84a26}
+#play.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 6px 0 #b84a26,0 0 0 14px rgba(255,122,77,.25)}}
+#reveal{display:none;align-items:center;gap:14px}
+#reveal img,#reveal svg{width:130px;height:130px;object-fit:contain;border-radius:14px;background:#fff;display:block}
+#reveal b{display:block;font-size:30px;line-height:1.05}
+#reveal span{font-size:15px;color:#4f6670}
+.card.done #play{display:none}.card.done #reveal{display:flex}
+.prompt{color:var(--soft);margin:0;text-align:center;font-size:16px}
+#ans{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;width:min(820px,100%)}
+#ans button,.try button{background:var(--paper);color:#23303a;border-radius:16px;padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px;font-weight:600;box-shadow:0 5px 0 rgba(0,0,0,.28);border-top:8px solid #9fb3b8}
+#ans button svg,.try button svg{width:96px;height:96px;background:#fff;border-radius:10px}
+#ans button img,.try button img{width:96px;height:96px;object-fit:contain;border-radius:10px;background:#fff}
+#ans button span:not(.ph),.try button b{font-size:17px;font-weight:800;color:#14232b;line-height:1.1;margin-top:2px}
+#ans button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+#ans button.no{opacity:.3;pointer-events:none}
+#ans button.yes{outline:4px solid var(--ok);outline-offset:2px}
+body.nonames #ans button span:not(.ph){display:none}
+.ph{display:block;border-radius:12px;background:#fff;line-height:0;overflow:hidden}
+.ph img{mix-blend-mode:multiply;background:none!important;border-radius:0!important}
+body.col .ph[data-f=archi]{background:color-mix(in srgb,var(--archi) 55%,#fff)}
+body.col .ph[data-f=legni]{background:color-mix(in srgb,var(--legni) 50%,#fff)}
+body.col .ph[data-f=ottoni]{background:color-mix(in srgb,var(--ottoni) 55%,#fff)}
+body.col .ph[data-f=perc]{background:color-mix(in srgb,var(--perc) 50%,#fff)}
+body.col [data-f=archi]{border-top-color:var(--archi)}body.col [data-f=legni]{border-top-color:var(--legni)}
+body.col [data-f=ottoni]{border-top-color:var(--ottoni)}body.col [data-f=perc]{border-top-color:var(--perc)}
+.overlay{position:fixed;inset:0;z-index:5;background:rgba(6,30,36,.88);display:grid;place-items:center;padding:16px}
+.overlay[hidden]{display:none}
+.panel{background:var(--bg);border:3px solid rgba(255,255,255,.12);border-radius:24px;padding:24px;width:min(480px,100%);text-align:center;max-height:100%;overflow:auto}
+.panel.wide{width:min(820px,100%)}
+.panel h2{font-size:34px;line-height:1.05;margin:4px 0 10px}
+.panel p{color:var(--soft);margin:0 0 14px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;text-align:left;margin:10px 0}
+.seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:10px;background:none;color:var(--soft);font-size:16px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:600}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;background:var(--bg2);color:var(--ink);padding:0 10px;width:100%}
+.big{margin-top:16px;width:100%;min-height:58px;border-radius:16px;background:var(--acc);color:#fff;font-size:22px;font-weight:700;box-shadow:0 5px 0 #b84a26}
+.sec{margin-top:10px;width:100%;min-height:48px;border-radius:14px;background:var(--bg2);color:var(--ink);font-size:17px;font-weight:600}
+.stats{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.stats div{background:var(--bg2);border-radius:14px;padding:8px 16px;color:var(--soft);font-size:14px}
+.stats b{display:block;color:var(--ink);font-size:26px}
+.try{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:8px 0 4px}
+.try h3{grid-column:1/-1;margin:8px 0 0;text-align:left;font-size:17px}
+.try .pair{display:flex;gap:6px;margin-top:4px}
+.try .pair i{font-style:normal;font-size:12px;background:#e3f3f1;color:#0e3a44;border-radius:8px;padding:2px 7px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:14px;color:var(--soft);margin-top:-6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+body:not(.col) .legend{display:none}
+.credit{font-size:13px;color:var(--soft);margin:12px 0 0}
+.credit a{color:var(--soft)}
+.rec{font-size:17px;color:var(--ink);margin:10px 0 0}
+.rec b{color:var(--ottoni)}
+#endH.party{color:var(--ottoni);font-size:42px;animation:pop .5s}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9;width:100%;height:100%}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pop{animation:pop .3s}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:520px){header h1{font-size:18px}#ans{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}#ans button img,#ans button svg{width:76px;height:76px}#ans button span{font-size:14px}#play{width:96px;height:96px}#reveal img,#reveal svg{width:96px;height:96px}#reveal b{font-size:24px}}
+</style>
+</head>
+<body class="col">
+<header>
+  <button class="ib" id="menuBtn" aria-label="Ricomincia e impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1>Indovina lo strumento</h1>
+  <button class="ib" id="sndBtn" aria-label="Riascolta il suono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" stroke-linecap="round"/></svg></button>
+  <div class="badge" id="errB"><b id="err">0</b>errori</div>
+  <div class="badge"><b id="lvl">1</b>livello</div>
+</header>
+
+<main>
+  <div class="meter" id="meter" aria-label="Livelli superati"></div>
+  <div class="card" id="card">
+    <span id="tag"></span>
+    <button id="play" aria-label="Ascolta il suono"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg></button>
+    <div id="reveal"><div id="revPic"></div><div><b id="revName"></b><span id="revFam"></span></div></div>
+  </div>
+  <div id="ans"></div>
+  <div class="legend"><span><i style="background:var(--archi)"></i>archi</span><span><i style="background:var(--legni)"></i>legni</span><span><i style="background:var(--ottoni)"></i>ottoni</span><span><i style="background:var(--perc)"></i>percussioni</span></div>
+  <p class="prompt">Ascolta e scegli lo strumento che suona (5 livelli)</p>
+</main>
+
+<div class="overlay" id="start">
+  <div class="panel pop">
+    <h2>Indovina lo strumento</h2>
+    <p>Ascolta il suono e premi lo strumento che lo suona. Ogni livello aggiunge tre strumenti nuovi e per salire bisogna riconoscerli tutti. Gli errori vengono contati.</p>
+    <div class="opt"><span>Colori delle famiglie</span><div class="seg" data-k="color"><button data-v="on">Sì</button><button data-v="off">No</button></div></div>
+    <div class="opt"><span>Campanellino ed errore</span><div class="seg" data-k="sound"><button data-v="on">Sì</button><button data-v="off">No</button></div></div>
+    <div class="opt"><span>Parti dal livello</span><select id="from"></select></div>
+    <button class="big" id="go">Inizia</button>
+    <button class="sec" id="tryBtn">Ascolta tutti gli strumenti</button>
+  </div>
+</div>
+
+<div class="overlay" id="tryO" hidden>
+  <div class="panel wide pop">
+    <h2>Gli strumenti</h2>
+    <p>Premi una foto per sentire lo strumento, oppure «suono 1» e «suono 2» per i due brani diversi.</p>
+    <div class="try" id="tryG"></div>
+    <button class="big" id="tryBack">Torna al menu</button>
+    <p class="credit" id="credit"></p>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="panel pop">
+    <h2 id="endH">Livello 5 completato</h2>
+    <p id="endText"></p>
+    <div class="stats"><div><b id="eErr">0</b>errori</div><div><b id="eTime">0:00</b>tempo</div></div>
+    <p class="rec" id="recText"></p>
+    <button class="big" id="again">Gioca ancora</button>
+  </div>
+</div>
+
+<script>
+{
+const K='#23303a';
+const NOMI=true; // false = versione con solo le foto
+// disegni degli strumenti (viewBox 0 0 100 100)
+const vbody='M50 40C38 40 33 44 34 52C35 57 40 58 40 62C40 66 31 68 31 79C31 89 40 93 50 93C60 93 69 89 69 79C69 68 60 66 60 62C60 58 65 57 66 52C67 44 62 40 50 40Z';
+const bbody='M50 36C44 36 42 40 40 46C38 52 36 56 38 60C40 64 30 67 30 79C30 90 40 94 50 94C60 94 70 90 70 79C70 67 60 64 62 60C64 56 62 52 60 46C58 40 56 36 50 36Z';
+const strings=(body,wood,top)=>`<path d="${body}" fill="${wood}" stroke="${K}" stroke-width="2"/>
+ <path d="M41 70q2 4 0 8M59 70q-2 4 0 8" stroke="${K}" stroke-width="1.6" fill="none"/>
+ <rect x="47" y="${top}" width="6" height="${62-top}" rx="2" fill="${K}"/><circle cx="50" cy="${top-2}" r="4.5" fill="none" stroke="${K}" stroke-width="2.5"/>
+ <path d="M44 84h12" stroke="${K}" stroke-width="3"/><path d="M48.5 ${top+3}V84M51.5 ${top+3}V84" stroke="#f3e2b8" stroke-width=".8"/>
+ <path d="M42 74h16" stroke="#f3e2b8" stroke-width="2.5"/>`;
+const PIC={
+ violino:`<g transform="rotate(-24 50 52) translate(4 0) scale(.92)">${strings(vbody,'#c97b3a',12)}</g><path d="M8 28L92 80" stroke="${K}" stroke-width="2.5" stroke-linecap="round"/><path d="M10 31L90 82" stroke="#e8dcc0" stroke-width="1.5"/>`,
+ violoncello:`<g transform="translate(5 -2) scale(.9)">${strings(vbody,'#b8692d',8)}<path d="M50 93v10" stroke="${K}" stroke-width="3"/></g>`,
+ contrabbasso:`<g transform="translate(3 -4) scale(.94)">${strings(bbody,'#8f4f24',6)}<path d="M50 94v9" stroke="${K}" stroke-width="3.5"/></g>`,
+};
+const FOTO=new Set(['violino','violoncello','flauto','oboe','clarinetto','fagotto','corno','tromba','trombone','tuba','marimba','rullante','contrabbasso','timpani','grancassa']);
+const CRED=[ // [strumento, file su Wikimedia Commons, licenza]
+ ['violino','J. S. Bach – Violin Sonata No.1 in G minor, BWV 1001, I. Adagio.ogg','CC0'],
+ ['violoncello','Bach - Cello Suite no. 1 in G major, BWV 1007 - I. Prélude.ogg','pubblico dominio'],
+ ['flauto','Bach - Partita For Solo Flute - Modern Flute - 3. Sarabande.ogg','CC BY-SA 2.0'],
+ ['oboe','Ferling Oboe Study No 28 Aaron Hill.ogg','pubblico dominio'],
+ ['clarinetto','Wolfgang Amadeus Mozart - Clarinet Concerto - 2. Adagio.ogg','CC BY-SA 2.0'],
+ ['fagotto','Rite of Spring Introduction Bassoon.ogg','CC BY-SA 4.0'],
+ ['trombone (1 e 2)','RakeoianAnthem (trombone solo).wav','CC BY-SA 4.0'],
+ ['tromba','Harry Gozzard trumpet solo in Donahue band.ogg','CC BY 4.0'],
+ ['corno',"Siegfried's Horn Call.wav",'pubblico dominio'],
+ ['tuba','Tuba-range-C-low.ogg','pubblico dominio'],
+ ['contrabbasso','Jazz walking bass on double bass.oga','CC BY 2.5'],
+ ['marimba','Exemple marimba.ogg','CC BY-SA 3.0'],
+ ['rullante','Snare drum unmuffled.ogg','CC BY-SA 3.0'],
+ ['violino (2)','Partita No.2 J.S.Bach (corrente).ogg','CC BY 3.0'],
+ ['violoncello (2)','Bach - Cello Suite no. 1 in G major, BWV 1007 - VI. Gigue.ogg','pubblico dominio'],
+ ['flauto (2)','Bach - Partita For Solo Flute - Modern Flute - 4. Bouree.ogg','CC BY-SA 2.0'],
+ ['clarinetto (2)','Jazz Clarinet.ogg','CC BY 2.5'],
+ ['corno (2)','Horn fifths.ogg','pubblico dominio'],
+ ['marimba (2)','Attraction Marimba.ogg','CC BY 4.0'],
+ ['rullante (2)','Drum Roll Intro.ogg','CC0'],
+ ['timpani','Timpani F major triad.ogg','CC BY-SA 4.0'],
+ ['timpani (2)','Paukenwirbel auf einer Wiener Pauke mit acht verschiedenen Schlegeln.ogg','CC BY-SA 4.0'],
+ ['fagotto (2)','Wolfgang Amadeus Mozart - bassoon concerto in b flat major, k. 191 - i. allegro.ogg','pubblico dominio'],
+ ['gran cassa','Bass drum.ogg','CC BY-SA 3.0'],
+ ['foto del violino','Violin VL100.png','CC0'],
+ ['foto del violoncello','Violoncello MET DT7555.jpg','CC0, Metropolitan Museum of Art'],
+ ['foto del contrabbasso','Double Bass MET DP217153.jpg','CC0, Metropolitan Museum of Art'],
+];
+const FAM={archi:'archi',legni:'legni',ottoni:'ottoni',perc:'percussioni'};
+const INS=[
+ ['violino','Violino','archi'],['violoncello','Violoncello','archi'],['contrabbasso','Contrabbasso','archi'],
+ ['flauto','Flauto traverso','legni'],['oboe','Oboe','legni'],['clarinetto','Clarinetto','legni'],['fagotto','Fagotto','legni'],
+ ['corno','Corno','ottoni'],['tromba','Tromba','ottoni'],['trombone','Trombone','ottoni'],['tuba','Tuba','ottoni'],
+ ['marimba','Marimba','perc'],['rullante','Rullante','perc'],['timpani','Timpani','perc'],['grancassa','Gran cassa','perc']].map(([id,n,f])=>({id,n,f}));
+const by=Object.fromEntries(INS.map(i=>[i.id,i]));
+// ogni livello aggiunge strumenti
+const ADD=[['violino','flauto','tromba'],['rullante','violoncello','clarinetto'],['corno','marimba','contrabbasso'],['oboe','trombone','fagotto'],['tuba','timpani','grancassa']];
+const LEVELS=ADD.length;
+const pool=l=>ADD.slice(0,l).flat();
+let curK='a';const kind=()=>curK; // due suoni veri per strumento: a ogni domanda se ne sceglie uno a caso
+const S={sound:'on',color:'on'};
+try{const v=JSON.parse(localStorage.getItem('strumentiOrch')||'{}');for(const k in S)if(v[k])S[k]=v[k]}catch(e){}
+let startLvl=1,lvl=1,err=0,cur=null,queue=[],size=0,t0=0,lock=false;
+const $=id=>document.getElementById(id);
+const svg=id=>FOTO.has(id)?`<span class="ph" data-f="${by[id].f}"><img src="img/${id}.jpg" alt=""></span>`:`<svg viewBox="0 0 100 100" aria-hidden="true">${PIC[id]}</svg>`;
+
+const audio={};
+const UNO=new Set(['grancassa']); // strumenti con un solo suono
+function clip(id,k){if(UNO.has(id))k='a';const key=id+'-'+k;return audio[key]||(audio[key]=Object.assign(new Audio('suoni/'+key+'.mp3'),{preload:'auto'}))}
+let playing=null;
+function play(id,k){
+  if(playing){playing.pause();playing.currentTime=0}
+  const a=clip(id,k);playing=a;a.currentTime=0;
+  $('play').classList.add('on');a.onended=()=>$('play').classList.remove('on');
+  a.play().catch(()=>$('play').classList.remove('on'));
+}
+let ac;
+function sfx(good){
+  if(S.sound!=='on')return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime;
+    const tone=(f,type,at,dur,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(vol,t+at+.005);g.gain.exponentialRampToValueAtTime(.0001,t+at+dur);
+      o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+dur+.05);return o};
+    if(good){ // campanellino
+      [[1568,0],[2093,.12]].forEach(([f,at])=>{tone(f,'sine',at,.9,.22);tone(f*2.76,'sine',at,.4,.05);tone(f*5.4,'sine',at,.2,.02)});
+    }else{ // suono d'errore
+      const o=tone(196,'square',0,.45,.09);o.frequency.linearRampToValueAtTime(110,t+.4);
+      tone(98,'sawtooth',0,.45,.06);
+    }
+  }catch(e){}
+}
+function applyLook(){document.body.classList.toggle('col',S.color==='on');document.body.classList.toggle('nonames',!NOMI)}
+function drawButtons(){
+  const ids=pool(lvl);
+  $('ans').innerHTML=INS.filter(i=>ids.includes(i.id)).map(i=>`<button data-id="${i.id}" data-f="${i.f}" aria-label="${i.n}">${svg(i.id)}<span>${i.n}</span></button>`).join('');
+}
+function drawMeter(done){$('meter').innerHTML=Array.from({length:LEVELS},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}
+function newQ(){
+  if(!queue.length){queue=pool(lvl).slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}size=queue.length}
+  cur=queue.shift();lock=false;curK=Math.random()<.5?'a':'b';
+  $('ans').querySelectorAll('.no,.yes').forEach(b=>b.classList.remove('no','yes'));
+  $('card').classList.remove('done');
+  $('tag').textContent='Livello '+lvl+' · suono '+(size-queue.length)+' di '+size;
+  $('card').classList.remove('pop');void $('card').offsetWidth;$('card').classList.add('pop');
+  play(cur,kind(lvl));
+}
+function answer(btn){
+  if(lock||!cur)return;
+  const it=by[btn.dataset.id];
+  if(it.id===cur){
+    lock=true;sfx(true);btn.classList.add('yes');
+    $('revPic').innerHTML=svg(it.id);$('revName').textContent=it.n;$('revFam').textContent='Famiglia: '+FAM[it.f];
+    $('card').classList.add('done');$('tag').textContent='Giusto!';
+    setTimeout(()=>{
+      if(queue.length)return newQ();
+      drawMeter(lvl);
+      if(lvl>=LEVELS)return finish();
+      lvl++;$('lvl').textContent=lvl;
+      drawButtons();newQ();
+    },1400);
+  }else{
+    sfx(false);err++;$('err').textContent=err;btn.classList.add('no');
+    $('card').classList.remove('shake');void $('card').offsetWidth;$('card').classList.add('shake');
+  }
+}
+function finish(){
+  if(playing)playing.pause();
+  const sec=Math.round((Date.now()-t0)/1000);
+  $('endText').textContent=err===0?'Tutti gli strumenti riconosciuti senza errori.':'Hai riconosciuto tutti gli strumenti dell\'orchestra.';
+  $('eErr').textContent=err;$('eTime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  record(sec);
+  $('end').hidden=false;$('again').focus();
+}
+function start(){
+  lvl=+$('from').value||1;startLvl=lvl;err=0;queue=[];t0=Date.now();
+  try{localStorage.setItem('strumentiOrch',JSON.stringify(S))}catch(e){}
+  applyLook();
+  $('err').textContent=0;$('lvl').textContent=lvl;
+  $('start').hidden=true;$('end').hidden=true;
+  drawMeter(lvl-1);drawButtons();newQ();
+}
+$('from').innerHTML=ADD.map((a,i)=>`<option value="${i+1}">Livello ${i+1}: ${pool(i+1).length} strumenti</option>`).join('');
+const groups=[['archi','Archi'],['legni','Legni'],['ottoni','Ottoni'],['perc','Percussioni']];
+$('tryG').innerHTML=groups.map(([f,t])=>`<h3>${t}</h3>`+INS.filter(i=>i.f===f).map(i=>`<button data-id="${i.id}" data-f="${i.f}" data-k="a">${svg(i.id)}<b>${i.n}</b>${UNO.has(i.id)?'':'<span class="pair"><i data-k="a">suono 1</i><i data-k="b">suono 2</i></span>'}</button>`).join('')).join('');
+$('tryG').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;play(b.dataset.id,e.target.closest('[data-k=b]')?'b':'a')});
+document.querySelectorAll('.seg').forEach(seg=>{
+  const k=seg.dataset.k,sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
+  sync();seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;sync();applyLook()}});
+});
+$('go').onclick=start;
+$('tryBtn').onclick=()=>{$('start').hidden=true;$('tryO').hidden=false};
+$('tryBack').onclick=()=>{if(playing)playing.pause();$('tryO').hidden=true;$('start').hidden=false};
+$('again').onclick=()=>{$('end').hidden=true;$('start').hidden=false};
+$('menuBtn').onclick=()=>{if(playing)playing.pause();$('start').hidden=false;$('go').focus()};
+$('sndBtn').onclick=()=>cur&&play(cur,kind(lvl));
+$('play').onclick=()=>cur&&play(cur,kind(lvl));
+$('ans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b)});
+document.addEventListener('keydown',e=>{
+  if(!$('start').hidden||!$('end').hidden||!$('tryO').hidden)return;
+  if(e.key===' '){e.preventDefault();cur&&play(cur,kind(lvl))}
+});
+applyLook();drawMeter(0);
+$('credit').innerHTML='Registrazioni vere da Wikimedia Commons (estratti di pochi secondi): '+CRED.map(([w,f,l])=>`${w}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g,'_'))}">${f.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</a> (${l})`).join(' · ')+'. Foto degli altri strumenti fornite dall\'insegnante.';
+
+// record: meno errori, oppure stessi errori in meno tempo (solo partendo dal livello 1)
+const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+function record(sec){
+  $('endH').textContent='Livello '+LEVELS+' completato';$('endH').classList.remove('party');
+  if(startLvl!==1){$('recText').textContent='Il record vale solo partendo dal livello 1.';return}
+  let r=null;try{r=JSON.parse(localStorage.getItem('strumentiRecord')||'null')}catch(e){}
+  const better=!r||err<r.err||(err===r.err&&sec<r.sec);
+  if(better){try{localStorage.setItem('strumentiRecord',JSON.stringify({err,sec}))}catch(e){}}
+  if(better&&r){
+    $('endH').textContent='Nuovo record!';$('endH').classList.add('party');
+    $('recText').innerHTML='Record precedente: <b>'+r.err+'</b> errori in <b>'+fmt(r.sec)+'</b>';
+    party();
+  }else if(better){
+    $('recText').textContent='Primo record salvato: prova a batterlo con «Gioca ancora».';
+  }else{
+    $('recText').innerHTML='Record da battere: <b>'+r.err+'</b> errori in <b>'+fmt(r.sec)+'</b>';
+  }
+}
+function party(){
+  if(S.sound==='on'){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;
+    [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64]].forEach(([f,at])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(.18,t+at+.01);g.gain.exponentialRampToValueAtTime(.0001,t+at+(at>.6?.9:.25));o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+1)})}catch(e){}}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('confetti'),x=c.getContext('2d');c.hidden=false;c.width=innerWidth;c.height=innerHeight;
+  const col=['#c97b3a','#2f9e8f','#e2a72e','#d9485f','#3fd17f','#fff'];
+  const P=Array.from({length:160},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.3,s:6+Math.random()*7,c:col[Math.random()*col.length|0]}));
+  const t0p=performance.now();
+  (function step(now){x.clearRect(0,0,c.width,c.height);
+    P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(now-t0p<4500)requestAnimationFrame(step);else{x.clearRect(0,0,c.width,c.height);c.hidden=true}})(t0p);
+}
+}
+</script>
+<canvas id="confetti" hidden></canvas>
+</body>
+</html>

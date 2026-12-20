@@ -129,7 +129,7 @@ body:not(.col) .legend{display:none}
 <div class="overlay" id="tryO" hidden>
   <div class="panel wide pop">
     <h2>Gli strumenti</h2>
-    <p>Premi una foto per sentire lo strumento, oppure «suono 1» e «suono 2» per i due brani diversi.</p>
+    <p>Premi una foto per sentire lo strumento, oppure «suono 1», «suono 2» e «suono 3» per i brani diversi.</p>
     <div class="try" id="tryG"></div>
     <button class="big" id="tryBack">Torna al menu</button>
     <p class="credit" id="credit"></p>
@@ -204,7 +204,8 @@ const by=Object.fromEntries(INS.map(i=>[i.id,i]));
 const ADD=[['violino','flauto','tromba'],['rullante','violoncello','clarinetto'],['corno','marimba','contrabbasso'],['oboe','trombone','fagotto'],['tuba','timpani','grancassa']];
 const LEVELS=ADD.length;
 const pool=l=>ADD.slice(0,l).flat();
-let curK='a';const kind=()=>curK; // due suoni veri per strumento: a ogni domanda se ne sceglie uno a caso
+let curK='a';const kind=()=>curK; // tre suoni veri per strumento: a ogni domanda se ne sceglie uno a caso, diverso dall'ultimo
+const KS=['a','b','c'],lastK={};
 const S={sound:'on',color:'on'};
 try{const v=JSON.parse(localStorage.getItem('strumentiOrch')||'{}');for(const k in S)if(v[k])S[k]=v[k]}catch(e){}
 let startLvl=1,lvl=1,err=0,cur=null,queue=[],size=0,t0=0,lock=false;
@@ -212,8 +213,9 @@ const $=id=>document.getElementById(id);
 const svg=id=>FOTO.has(id)?`<span class="ph" data-f="${by[id].f}"><img src="img/${id}.jpg" alt=""></span>`:`<svg viewBox="0 0 100 100" aria-hidden="true">${PIC[id]}</svg>`;
 
 const audio={};
-const UNO=new Set(['grancassa']); // strumenti con un solo suono
-function clip(id,k){if(UNO.has(id))k='a';const key=id+'-'+k;return audio[key]||(audio[key]=Object.assign(new Audio('suoni/'+key+'.mp3'),{preload:'auto'}))}
+const NS={contrabbasso:2,corno:2,tromba:2,tuba:2,rullante:2,grancassa:1}; // numero di suoni per strumento (3 se non indicato)
+const nS=id=>NS[id]||3;
+function clip(id,k){if(KS.indexOf(k)>=nS(id))k='a';const key=id+'-'+k;return audio[key]||(audio[key]=Object.assign(new Audio('suoni/'+key+'.mp3'),{preload:'auto'}))}
 let playing=null;
 function play(id,k){
   if(playing){playing.pause();playing.currentTime=0}
@@ -246,7 +248,7 @@ function drawButtons(){
 function drawMeter(done){$('meter').innerHTML=Array.from({length:LEVELS},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}
 function newQ(){
   if(!queue.length){queue=pool(lvl).slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}size=queue.length}
-  cur=queue.shift();lock=false;curK=Math.random()<.5?'a':'b';
+  cur=queue.shift();lock=false;{const opts=KS.slice(0,nS(cur)).filter(k=>k!==lastK[cur]||nS(cur)===1);curK=opts[Math.random()*opts.length|0];lastK[cur]=curK}
   $('ans').querySelectorAll('.no,.yes').forEach(b=>b.classList.remove('no','yes'));
   $('card').classList.remove('done');
   $('tag').textContent='Livello '+lvl+' · suono '+(size-queue.length)+' di '+size;
@@ -290,8 +292,8 @@ function start(){
 }
 $('from').innerHTML=ADD.map((a,i)=>`<option value="${i+1}">Livello ${i+1}: ${pool(i+1).length} strumenti</option>`).join('');
 const groups=[['archi','Archi'],['legni','Legni'],['ottoni','Ottoni'],['perc','Percussioni']];
-$('tryG').innerHTML=groups.map(([f,t])=>`<h3>${t}</h3>`+INS.filter(i=>i.f===f).map(i=>`<button data-id="${i.id}" data-f="${i.f}" data-k="a">${svg(i.id)}<b>${i.n}</b>${UNO.has(i.id)?'':'<span class="pair"><i data-k="a">suono 1</i><i data-k="b">suono 2</i></span>'}</button>`).join('')).join('');
-$('tryG').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;play(b.dataset.id,e.target.closest('[data-k=b]')?'b':'a')});
+$('tryG').innerHTML=groups.map(([f,t])=>`<h3>${t}</h3>`+INS.filter(i=>i.f===f).map(i=>`<button data-id="${i.id}" data-f="${i.f}" data-k="a">${svg(i.id)}<b>${i.n}</b>${nS(i.id)>1?'<span class="pair">'+KS.slice(0,nS(i.id)).map((k,j)=>`<i data-k="${k}">suono ${j+1}</i>`).join('')+'</span>':''}</button>`).join('')).join('');
+$('tryG').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;play(b.dataset.id,(e.target.closest('i[data-k]')||{dataset:{k:'a'}}).dataset.k)});
 document.querySelectorAll('.seg').forEach(seg=>{
   const k=seg.dataset.k,sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
   sync();seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;sync();applyLook()}});

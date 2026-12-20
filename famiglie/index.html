@@ -54,6 +54,15 @@ body.col #ans [data-f=ottoni]{background:var(--ottoni)}body.col #ans [data-f=per
 #ans button:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.3)}
 #ans button.no{opacity:.3;pointer-events:none}
 #ans button.yes{outline:5px solid var(--ok);outline-offset:3px}
+#ans.two{grid-template-columns:1fr 1fr;width:min(620px,100%)}
+#ans button small{display:block;font-size:14px;font-weight:600;opacity:.9}
+#ans [data-c=det],#ans [data-c=mem]{background:#7a5bc4}#ans [data-c=ind],#ans [data-c=idio]{background:#2f7fb8}
+#hear[hidden]{display:none}
+.fam button i{font-style:normal;font-size:11px;font-weight:600;color:#6b7f86}
+.grid4{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:start}
+.grid4 .hd{font-size:13px;color:var(--soft);padding:4px}.grid4 .hd b{display:block;font-size:16px;color:var(--ink)}
+.grid4 .side{align-self:center;max-width:120px}
+.grid4 .row{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));background:rgba(255,255,255,.05);border-radius:12px;padding:6px}
 .overlay{position:fixed;inset:0;z-index:5;background:rgba(6,30,36,.88);display:grid;place-items:center;padding:16px}
 .overlay[hidden]{display:none}
 .panel{background:var(--bg);border:3px solid rgba(255,255,255,.12);border-radius:24px;padding:24px;width:min(480px,100%);text-align:center;max-height:100%;overflow:auto}
@@ -87,7 +96,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;b
 .pop{animation:pop .3s}
 @keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-@media(max-width:620px){header h1{font-size:18px}#ans{grid-template-columns:1fr 1fr}#ans button{min-height:66px;font-size:21px}#pic{width:170px;height:170px}#name{font-size:24px}}
+@media(max-width:620px){.grid4{grid-template-columns:1fr 1fr}.grid4>div:first-child{display:none}.grid4 .side{grid-column:1/-1;max-width:none}header h1{font-size:18px}#ans{grid-template-columns:1fr 1fr}#ans button{min-height:66px;font-size:21px}#pic{width:170px;height:170px}#name{font-size:24px}}
 </style>
 </head>
 <body class="col">
@@ -113,13 +122,13 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;b
     <button data-f="ottoni">Ottoni</button>
     <button data-f="perc">Percussioni</button>
   </div>
-  <p class="prompt">Guarda lo strumento e scegli la sua famiglia</p>
+  <p class="prompt" id="prompt">Guarda lo strumento e scegli la sua famiglia</p>
 </main>
 
 <div class="overlay" id="start">
   <div class="panel pop">
     <h2>Indovina la famiglia</h2>
-    <p>Guarda la foto dello strumento e premi la sua famiglia: archi, legni, ottoni o percussioni. Puoi anche ascoltarlo. Gli errori vengono contati.</p>
+    <p>Guarda la foto dello strumento e premi la sua famiglia: archi, legni, ottoni o percussioni. Molti strumenti si possono anche ascoltare. Nell'ultimo livello le percussioni si dividono in suono determinato o indeterminato e in membranofoni o idiofoni. Gli errori vengono contati.</p>
     <div class="opt"><span>Colori sui pulsanti</span><div class="seg" data-k="color"><button data-v="on">Sì</button><button data-v="off">No</button></div></div>
     <div class="opt"><span>Campanellino ed errore</span><div class="seg" data-k="sound"><button data-v="on">Sì</button><button data-v="off">No</button></div></div>
     <div class="opt"><span>Parti dal livello</span><select id="from"></select></div>
@@ -131,7 +140,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;b
 <div class="overlay" id="learnO" hidden>
   <div class="panel wide pop">
     <h2>Le quattro famiglie</h2>
-    <p>Premi una foto per sentire lo strumento.</p>
+    <p>Premi una foto per sentire lo strumento. Le percussioni sono divise per suono (determinato o indeterminato) e per tipo (membranofoni e idiofoni).</p>
     <div id="learnG"></div>
     <button class="big" id="learnBack">Torna al menu</button>
     <p class="credit">Foto e suoni sono gli stessi del gioco «Indovina lo strumento» (registrazioni da Wikimedia Commons).</p>
@@ -150,35 +159,50 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;b
 
 <script>
 {
-const IMG='../strumenti/img/',SND='../strumenti/suoni/';
+const IMG='../strumenti/img/',IMG2='img/',SND='../strumenti/suoni/';
 const FAM={
  archi:{n:'Archi',g:'Gli archi',de:'degli archi',d:'hanno le corde: si suonano strofinandole con l\'archetto o pizzicandole con le dita.'},
  legni:{n:'Legni',g:'I legni',de:'dei legni',d:'si suonano soffiando: il suono nasce da un\'ancia di canna o, nel flauto, dal soffio sul bordo del foro.'},
  ottoni:{n:'Ottoni',g:'Gli ottoni',de:'degli ottoni',d:'si suonano soffiando e facendo vibrare le labbra dentro un bocchino di metallo.'},
  perc:{n:'Percussioni',g:'Le percussioni',de:'delle percussioni',d:'si suonano battendo, con le bacchette, i battenti o le mani.'}};
+// percussioni: altezza (det = suono determinato, ind = indeterminato) e tipo (mem = membranofono, idio = idiofono)
+const PC={
+ det:{n:'Suono determinato',s:'fa note precise',d:'suona note precise: ci si può suonare una melodia.'},
+ ind:{n:'Suono indeterminato',s:'nessuna nota precisa',d:'non fa una nota precisa: è un colpo, un rumore.'},
+ mem:{n:'Membranofono',s:'una pelle tesa',d:'il suono nasce da una pelle (membrana) tesa che vibra.'},
+ idio:{n:'Idiofono',s:'vibra il legno o il metallo',d:'vibra lo strumento stesso, di legno o di metallo, senza pelle.'}};
+const SOON=new Set(['xilofono','vibrafono','congas','gong']); // foto in arrivo: si aggiungono quando ci sono
 const INS=[
- ['violino','Violino','archi','il violino'],['violoncello','Violoncello','archi','il violoncello'],['contrabbasso','Contrabbasso','archi','il contrabbasso'],
+ ['violino','Violino','archi','il violino'],['viola','Viola','archi','la viola'],['violoncello','Violoncello','archi','il violoncello'],['contrabbasso','Contrabbasso','archi','il contrabbasso'],
  ['flauto','Flauto traverso','legni','il flauto traverso'],['oboe','Oboe','legni','l\'oboe'],['clarinetto','Clarinetto','legni','il clarinetto'],['fagotto','Fagotto','legni','il fagotto'],
  ['corno','Corno','ottoni','il corno'],['tromba','Tromba','ottoni','la tromba'],['trombone','Trombone','ottoni','il trombone'],['tuba','Tuba','ottoni','la tuba'],
- ['marimba','Marimba','perc','la marimba'],['rullante','Rullante','perc','il rullante'],['timpani','Timpani','perc','i timpani'],['grancassa','Gran cassa','perc','la gran cassa']
-].map(([id,n,f,art])=>({id,n,f,art}));
+ ['timpani','Timpani','perc','i timpani','det','mem'],['marimba','Marimba','perc','la marimba','det','idio'],['xilofono','Xilofono','perc','lo xilofono','det','idio'],['vibrafono','Vibrafono','perc','il vibrafono','det','idio'],
+ ['rullante','Rullante','perc','il rullante','ind','mem'],['grancassa','Gran cassa','perc','la gran cassa','ind','mem'],['congas','Congas','perc','le congas','ind','mem'],
+ ['piatti','Piatti','perc','i piatti','ind','idio'],['gong','Gong','perc','il gong','ind','idio']
+].map(([id,n,f,art,h,t])=>({id,n,f,art,h,t,pl:/^(i|le) /.test(art)})).filter(i=>!SOON.has(i.id));
+const NEW=new Set(['viola','xilofono','vibrafono','congas','piatti','gong']); // foto nuove, in img/
+const HASND=new Set(['violino','violoncello','contrabbasso','flauto','oboe','clarinetto','fagotto','corno','tromba','trombone','tuba','marimba','rullante','timpani','grancassa']);
+const UNO=new Set(['grancassa']);
 const NOTE={flauto:'Anche se è di metallo, il flauto è un legno: una volta si costruiva in legno e non ha il bocchino degli ottoni.',
- marimba:'Le sue lamine di legno si battono con i battenti.',timpani:'I timpani si accordano: suonano note diverse.'};
+ viola:'La viola è poco più grande del violino e ha un suono più scuro.'};
+const src=id=>(NEW.has(id)?IMG2:IMG)+id+'.jpg';
 const by=Object.fromEntries(INS.map(i=>[i.id,i]));
-// livelli: 1 = otto strumenti (due per famiglia), 2 = gli altri sette, 3 = tutti senza nome
+const PERC=INS.filter(i=>i.f==='perc').map(i=>i.id);
+// livelli
 const LV=[
  {ids:['violino','contrabbasso','flauto','clarinetto','tromba','tuba','rullante','grancassa'],names:true,t:'8 strumenti con il nome'},
- {ids:['violoncello','oboe','fagotto','corno','trombone','marimba','timpani'],names:true,t:'altri 7 strumenti con il nome'},
- {ids:INS.map(i=>i.id),names:false,t:'tutti i 15, solo foto'}];
+ {ids:INS.map(i=>i.id).filter(id=>!['violino','contrabbasso','flauto','clarinetto','tromba','tuba','rullante','grancassa'].includes(id)),names:true,t:`altri ${INS.length-8} strumenti con il nome`},
+ {ids:INS.map(i=>i.id),names:false,t:`tutti i ${INS.length}, solo foto`},
+ {ids:PERC,names:true,perc:true,t:'le percussioni: determinato o indeterminato, membranofono o idiofono'}];
 const LEVELS=LV.length;
-const UNO=new Set(['grancassa']);
 const S={sound:'on',color:'on'};
 try{const v=JSON.parse(localStorage.getItem('famiglieOpt')||'{}');for(const k in S)if(v[k])S[k]=v[k]}catch(e){}
-let startLvl=1,lvl=1,err=0,cur=null,queue=[],size=0,t0=0,lock=false,tm=0;
+let startLvl=1,lvl=1,err=0,cur=null,queue=[],size=0,t0=0,lock=false,tm=0,step='f';
 const $=id=>document.getElementById(id);
 
 const audio={};let playing=null;
 function play(id,k){
+  if(!HASND.has(id))return;
   if(playing){playing.pause();playing.currentTime=0}
   if(UNO.has(id))k='a';
   const key=id+'-'+(k||(Math.random()<.5?'a':'b'));
@@ -202,15 +226,25 @@ function sfx(good){
 }
 function applyLook(){document.body.classList.toggle('col',S.color==='on')}
 function drawMeter(done){$('meter').innerHTML=Array.from({length:LEVELS},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}
+const ASK={f:'A quale famiglia appartiene?',h:'Il suono è determinato o indeterminato?',t:'È un membranofono o un idiofono?'};
+function drawAns(){
+  const b=step==='f'?Object.entries(FAM).map(([k,x])=>`<button data-v="${k}" data-f="${k}">${x.n}</button>`)
+    :(step==='h'?['det','ind']:['mem','idio']).map(k=>`<button data-v="${k}" data-c="${k}">${PC[k].n}<small>${PC[k].s}</small></button>`);
+  $('ans').className=step==='f'?'':'two';$('ans').innerHTML=b.join('');
+  $('msg').textContent=ASK[step];
+}
+const tipo=i=>i.t==='mem'?(i.pl?'membranofoni':'un membranofono'):(i.pl?'idiofoni':'un idiofono');
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function newQ(){
   if(!queue.length){queue=LV[lvl-1].ids.slice();for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}size=queue.length}
-  stop();cur=by[queue.shift()];lock=false;
+  stop();cur=by[queue.shift()];lock=false;step=LV[lvl-1].perc?'h':'f';
   document.body.classList.toggle('nonames',!LV[lvl-1].names);
-  $('ans').querySelectorAll('.no,.yes').forEach(b=>b.classList.remove('no','yes'));
   const c=$('card');c.classList.remove('done');c.dataset.f='';
+  $('hear').hidden=!HASND.has(cur.id);
   $('tag').textContent='Livello '+lvl+' · '+(size-queue.length)+' di '+size;
-  $('pic').innerHTML=`<img src="${IMG+cur.id}.jpg" alt="Foto: ${LV[lvl-1].names?cur.n:'strumento misterioso'}">`;
-  $('name').textContent=cur.n;$('msg').textContent='A quale famiglia appartiene?';
+  $('pic').innerHTML=`<img src="${src(cur.id)}" alt="Foto: ${LV[lvl-1].names?cur.n:'strumento misterioso'}">`;
+  $('name').textContent=cur.n;drawAns();
+  $('prompt').textContent=LV[lvl-1].perc?'Guarda la percussione e rispondi alle due domande':'Guarda lo strumento e scegli la sua famiglia';
   c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');
 }
 function next(){
@@ -222,17 +256,30 @@ function next(){
 }
 function answer(btn){
   if(lock||!cur)return;
-  if(btn.dataset.f===cur.f){
-    lock=true;sfx(true);btn.classList.add('yes');
-    const c=$('card');c.dataset.f=cur.f;c.classList.add('done');$('tag').textContent='Giusto!';
-    const art=cur.art.charAt(0).toUpperCase()+cur.art.slice(1);
-    const F=FAM[cur.f];
-    $('msg').innerHTML=`<b>${art} ${cur.id==='timpani'?'fanno':'fa'} parte ${F.de}.</b> `+(NOTE[cur.id]||F.g+' '+F.d);
-    tm=setTimeout(next,NOTE[cur.id]?3600:2600);
-  }else{
+  const v=btn.dataset.v,right={f:cur.f,h:cur.h,t:cur.t}[step];
+  if(v!==right){
     sfx(false);err++;$('err').textContent=err;btn.classList.add('no');
-    const c=$('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+    const c=$('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return;
   }
+  sfx(true);btn.classList.add('yes');
+  const A=cap(cur.art),fa=cur.pl?'fanno':'fa',e=cur.pl?'sono':'è';
+  if(step==='h'){ // percussioni, primo passo: poi si chiede il tipo
+    lock=true;
+    setTimeout(()=>{step='t';lock=false;drawAns();$('msg').innerHTML=`<b>Giusto: ${PC[cur.h].n.toLowerCase()}.</b> ${ASK.t}`},700);return;
+  }
+  lock=true;
+  const c=$('card');c.dataset.f=cur.f;c.classList.add('done');$('tag').textContent='Giusto!';
+  let html;
+  if(step==='t'){
+    html=`<b>${A} ${e} ${tipo(cur)} a suono ${cur.h==='det'?'determinato':'indeterminato'}.</b> `+cap(PC[cur.t].d);
+  }else{
+    const F=FAM[cur.f];
+    html=`<b>${A} ${fa} parte ${F.de}.</b> `;
+    if(cur.f==='perc')html+=`${cap(e)} ${tipo(cur)} a suono ${cur.h==='det'?'determinato':'indeterminato'}.`;
+    else html+=NOTE[cur.id]||F.g+' '+F.d;
+  }
+  $('msg').innerHTML=html;
+  tm=setTimeout(next,NOTE[cur.id]||cur.f==='perc'?3600:2600);
 }
 function finish(){
   stop();
@@ -252,8 +299,11 @@ function start(){
 }
 $('from').innerHTML=LV.map((l,i)=>`<option value="${i+1}">Livello ${i+1}: ${l.t}</option>`).join('');
 const COL={archi:'var(--archi)',legni:'var(--legni)',ottoni:'var(--ottoni)',perc:'var(--perc)'};
-$('learnG').innerHTML=Object.entries(FAM).map(([f,x])=>`<div class="fam" style="--c:${COL[f]}"><h3>${x.n}</h3><p>${x.d.charAt(0).toUpperCase()+x.d.slice(1)}</p><div class="row">`+
-  INS.filter(i=>i.f===f).map(i=>`<button data-id="${i.id}"><span class="ph"><img src="${IMG+i.id}.jpg" alt=""></span>${i.n}</button>`).join('')+'</div></div>').join('');
+const card=i=>`<button data-id="${i.id}"><span class="ph"><img src="${src(i.id)}" alt=""></span>${i.n}${HASND.has(i.id)?'':'<i>senza suono</i>'}</button>`;
+$('learnG').innerHTML=Object.entries(FAM).map(([f,x])=>`<div class="fam" style="--c:${COL[f]}"><h3>${x.n}</h3><p>${cap(x.d)}</p>`+
+  (f!=='perc'?`<div class="row">${INS.filter(i=>i.f===f).map(card).join('')}</div>`:
+   `<div class="grid4"><div></div><div class="hd"><b>Membranofoni</b>${PC.mem.s}</div><div class="hd"><b>Idiofoni</b>${PC.idio.s}</div>`+
+   ['det','ind'].map(h=>`<div class="hd side"><b>${PC[h].n}</b>${PC[h].s}</div>`+['mem','idio'].map(t=>`<div class="row">${INS.filter(i=>i.h===h&&i.t===t).map(card).join('')}</div>`).join('')).join('')+'</div>')+'</div>').join('');
 $('learnG').addEventListener('click',e=>{const b=e.target.closest('button');if(b)play(b.dataset.id)});
 document.querySelectorAll('.seg').forEach(seg=>{
   const k=seg.dataset.k,sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
@@ -265,12 +315,11 @@ $('learnBack').onclick=()=>{stop();$('learnO').hidden=true;$('start').hidden=fal
 $('again').onclick=()=>{$('end').hidden=true;$('start').hidden=false};
 $('menuBtn').onclick=()=>{stop();clearTimeout(tm);$('start').hidden=false;$('go').focus()};
 $('hear').onclick=()=>cur&&play(cur.id);
-$('card').addEventListener('click',e=>{if(lock&&!e.target.closest('#hear'))next()});
+$('card').addEventListener('click',e=>{if(lock&&$('card').classList.contains('done')&&!e.target.closest('#hear'))next()});
 $('ans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b)});
 document.addEventListener('keydown',e=>{
   if(!$('start').hidden||!$('end').hidden||!$('learnO').hidden)return;
-  const k={'1':'archi','2':'legni','3':'ottoni','4':'perc'}[e.key];
-  if(k)answer($('ans').querySelector(`[data-f=${k}]`));
+  const b=$('ans').querySelectorAll('button')[+e.key-1];if(b)answer(b);
 });
 applyLook();drawMeter(0);
 

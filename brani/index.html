@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indovina il brano</title>
+<meta name="description" content="Gioco didattico: ascolta un brano di musica classica e indovina l'epoca, il compositore e il titolo. Barocco, Classicismo e Romanticismo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e3a44;--bg2:#0a2c34;--ink:#f4fbfb;--soft:#a9cfd3;--acc:#ff7a4d;--ok:#3fd17f;--bad:#ff5468;--paper:#fdf8e6;--bar:#c97b3a;--cla:#2f9e8f;--rom:#d9485f;--comp:#5b6fc4;--tit:#7a5bc4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Lexend,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #ffd24a;outline-offset:3px}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg2)}
+header h1{font-size:22px;margin:0;flex:1;font-weight:700}
+.badge{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--soft);min-width:56px}
+.badge b{display:grid;place-items:center;min-width:44px;height:44px;padding:0 10px;border-radius:22px;font-size:20px;color:#fff;background:var(--ok)}
+#errB b{background:var(--bad)}
+.ib{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);display:grid;place-items:center}
+.ib svg{width:24px;height:24px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+.meter{width:min(620px,100%);display:flex;gap:4px}
+.meter i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14)}
+.meter i.on{background:var(--ok)}
+.card{background:var(--paper);color:#23303a;border-radius:24px;padding:48px 18px 18px;box-shadow:0 10px 0 rgba(0,0,0,.25);width:min(620px,100%);position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;transition:background .3s}
+#tag{position:absolute;top:12px;left:16px;font-size:14px;font-weight:600;color:#0e3a44;background:#e3f3f1;border-radius:10px;padding:4px 10px}
+/* lettore */
+.player{display:flex;align-items:center;gap:14px;width:100%;max-width:460px}
+#play{flex:none;width:76px;height:76px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 5px 0 #b84a26}
+#play svg{width:34px;height:34px}
+#play.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 5px 0 #b84a26,0 0 0 12px rgba(255,122,77,.25)}}
+.bar{width:100%;height:14px;border-radius:7px;background:#e6dfc6;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:7px}
+#notes{display:flex;gap:6px;font-size:26px;color:#c9bf9c;height:30px}
+#play.on~div #notes{color:var(--acc)}
+/* tre risposte */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.steps div{border-radius:14px;background:#efe8d0;padding:8px 10px;text-align:center;min-height:62px;display:flex;flex-direction:column;justify-content:center}
+.steps span{font-size:12px;font-weight:600;color:#7b7a6c;text-transform:uppercase;letter-spacing:.04em}
+.steps b{font-size:17px;color:#14232b;line-height:1.15}
+.steps div.cur{outline:3px solid var(--acc);background:#fff}
+.steps div.ok{background:color-mix(in srgb,var(--ok) 28%,#fff)}
+.steps div.ok[data-e=bar]{background:color-mix(in srgb,var(--bar) 35%,#fff)}
+.steps div.ok[data-e=cla]{background:color-mix(in srgb,var(--cla) 32%,#fff)}
+.steps div.ok[data-e=rom]{background:color-mix(in srgb,var(--rom) 30%,#fff)}
+#msg{min-height:46px;text-align:center;font-size:16px;color:#4f6670;max-width:520px}
+#msg b{color:#14232b}
+.card.done[data-e=bar]{background:color-mix(in srgb,var(--bar) 18%,var(--paper))}
+.card.done[data-e=cla]{background:color-mix(in srgb,var(--cla) 16%,var(--paper))}
+.card.done[data-e=rom]{background:color-mix(in srgb,var(--rom) 15%,var(--paper))}
+#nextB{display:none;min-height:50px;border-radius:16px;padding:0 28px;background:var(--ok);color:#0a2c34;font-size:19px;font-weight:700;box-shadow:0 5px 0 #23935a}
+.card.done #nextB{display:block}
+.prompt{color:var(--soft);margin:0;text-align:center;font-size:17px;font-weight:600}
+#ans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(820px,100%)}
+#ans.four{grid-template-columns:repeat(2,1fr)}
+#ans button{min-height:78px;border-radius:18px;color:#fff;font-size:22px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.3);background:#5b7a82;text-shadow:0 1px 2px rgba(0,0,0,.35);padding:8px 12px;line-height:1.15}
+#ans button small{display:block;font-size:13px;font-weight:600;opacity:.9}
+#ans [data-e=bar]{background:var(--bar)}#ans [data-e=cla]{background:var(--cla)}#ans [data-e=rom]{background:var(--rom)}
+#ans.comp button{background:var(--comp)}
+#ans.tit button{background:var(--tit);font-size:18px}
+#ans button:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#ans button.no{opacity:.3;pointer-events:none}
+#ans button.yes{outline:5px solid var(--ok);outline-offset:3px}
+#ans.hide{visibility:hidden}
+/* pannelli */
+.overlay{position:fixed;inset:0;z-index:5;background:rgba(6,30,36,.88);display:grid;place-items:center;padding:16px}
+.overlay[hidden]{display:none}
+.panel{background:var(--bg);border:3px solid rgba(255,255,255,.12);border-radius:24px;padding:24px;width:min(500px,100%);text-align:center;max-height:100%;overflow:auto}
+.panel.wide{width:min(880px,100%)}
+.panel h2{font-size:34px;line-height:1.05;margin:4px 0 10px}
+.panel p{color:var(--soft);margin:0 0 14px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;text-align:left;margin:10px 0}
+.seg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:10px;background:none;color:var(--soft);font-size:16px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:600}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;background:var(--bg2);color:var(--ink);padding:0 10px;width:100%}
+.big{margin-top:16px;width:100%;min-height:58px;border-radius:16px;background:var(--acc);color:#fff;font-size:22px;font-weight:700;box-shadow:0 5px 0 #b84a26}
+.sec{margin-top:10px;width:100%;min-height:48px;border-radius:14px;background:var(--bg2);color:var(--ink);font-size:17px;font-weight:600}
+.stats{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.stats div{background:var(--bg2);border-radius:14px;padding:8px 16px;color:var(--soft);font-size:14px}
+.stats b{display:block;color:var(--ink);font-size:26px}
+.ep{text-align:left;border-radius:18px;padding:12px 14px;margin:12px 0;background:var(--bg2);border-left:10px solid var(--c)}
+.ep h3{margin:0;font-size:22px;color:var(--c)}
+.ep h3 small{font-size:15px;color:var(--soft);font-weight:600}
+.ep>p{margin:2px 0 8px;font-size:15px;color:var(--ink)}
+.ep .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.ep button{background:var(--paper);color:#14232b;border-radius:14px;padding:8px 10px 8px 8px;display:flex;align-items:center;gap:10px;text-align:left;font-size:15px;font-weight:700;line-height:1.2}
+.ep button i{flex:none;width:38px;height:38px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal}
+.ep button i svg{width:18px;height:18px}
+.ep button.on i{animation:pulse 1s infinite}
+.ep button small{display:block;font-weight:600;color:#5b6a70;font-size:13px}
+.credit{font-size:12.5px;color:var(--soft);margin:14px 0 0;text-align:left}
+.credit li{margin:2px 0}
+.rec{font-size:17px;color:var(--ink);margin:10px 0 0}
+.rec b{color:#e2a72e}
+#endH.party{color:#e2a72e;font-size:42px;animation:pop .5s}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9;width:100%;height:100%}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pop{animation:pop .3s}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:620px){header h1{font-size:18px}#ans,#ans.four{grid-template-columns:1fr}#ans button{min-height:58px;font-size:19px}#ans.tit button{font-size:16px}.steps b{font-size:14px}#play{width:64px;height:64px}}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menuBtn" aria-label="Ricomincia e impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1>Indovina il brano</h1>
+  <div class="badge" id="errB"><b id="err">0</b>errori</div>
+  <div class="badge"><b id="lvl">1</b>livello</div>
+</header>
+
+<main>
+  <div class="meter" id="meter" aria-label="Livelli superati"></div>
+  <div class="card" id="card">
+    <span id="tag"></span>
+    <div class="player">
+      <button id="play" aria-label="Ascolta il brano"></button>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <div class="bar"><i id="prog"></i></div>
+        <div id="notes" aria-hidden="true">♪ ♫ ♪ ♬ ♪</div>
+      </div>
+    </div>
+    <div class="steps">
+      <div id="s1"><span>Epoca</span><b>?</b></div>
+      <div id="s2"><span>Compositore</span><b>?</b></div>
+      <div id="s3"><span>Brano</span><b>?</b></div>
+    </div>
+    <div id="msg"></div>
+    <button id="nextB">Avanti</button>
+  </div>
+  <p class="prompt" id="prompt"></p>
+  <div id="ans"></div>
+</main>
+
+<div class="overlay" id="start">
+  <div class="panel pop">
+    <h2>Indovina il brano</h2>
+    <p>Ascolta il brano e indovina tre cose: l'epoca (Barocco, Classicismo o Romanticismo), il compositore e il titolo. Sono i brani delle playlist del fascicolo. Gli errori vengono contati.</p>
+    <div class="opt"><span>Brani da ripassare</span><select id="from"></select></div>
+    <div class="opt"><span>Durata dell'ascolto</span><div class="seg" data-k="dur"><button data-v="30">Intero</button><button data-v="10">10 secondi</button></div></div>
+    <div class="opt"><span>Campanellino ed errore</span><div class="seg" data-k="sound"><button data-v="on">Sì</button><button data-v="off">No</button></div></div>
+    <button class="big" id="go">Inizia</button>
+    <button class="sec" id="learnBtn">Ascolta tutti i brani</button>
+  </div>
+</div>
+
+<div class="overlay" id="learnO" hidden>
+  <div class="panel wide pop">
+    <h2>La playlist del fascicolo</h2>
+    <p>Premi un brano per ascoltarlo. Premilo di nuovo per fermarlo.</p>
+    <div id="learnG"></div>
+    <button class="big" id="learnBack">Torna al menu</button>
+    <details class="credit"><summary>Da dove vengono le registrazioni</summary><ul id="credits"></ul></details>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="panel pop">
+    <h2 id="endH">Gioco completato</h2>
+    <p id="endText"></p>
+    <div class="stats"><div><b id="eErr">0</b>errori</div><div><b id="eTime">0:00</b>tempo</div></div>
+    <p class="rec" id="recText"></p>
+    <button class="big" id="again">Gioca ancora</button>
+  </div>
+</div>
+
+<script>
+{
+const SND='suoni/';
+const EP={
+ bar:{n:'Barocco',y:'1600–1750',d:'musica piena di decorazioni e di contrasti, con il basso continuo che non si ferma mai.'},
+ cla:{n:'Classicismo',y:'1750–1820',d:'musica chiara ed equilibrata: melodia accompagnata e frasi regolari, come domanda e risposta.'},
+ rom:{n:'Romanticismo',y:'1820–1900',d:'la musica delle emozioni: dinamiche estreme, storie, leggende e l\'amore per la propria terra.'}};
+const CO={
+ vivaldi:{n:'Vivaldi',f:'Antonio Vivaldi',e:'bar'},bach:{n:'Bach',f:'Johann Sebastian Bach',e:'bar'},handel:{n:'Händel',f:'Georg Friedrich Händel',e:'bar'},
+ haydn:{n:'Haydn',f:'Franz Joseph Haydn',e:'cla'},mozart:{n:'Mozart',f:'Wolfgang Amadeus Mozart',e:'cla'},beethoven:{n:'Beethoven',f:'Ludwig van Beethoven',e:'cla'},
+ chopin:{n:'Chopin',f:'Fryderyk Chopin',e:'rom'},verdi:{n:'Verdi',f:'Giuseppe Verdi',e:'rom'},wagner:{n:'Wagner',f:'Richard Wagner',e:'rom'},
+ puccini:{n:'Puccini',f:'Giacomo Puccini',e:'rom'},tchai:{n:'Čajkovskij',f:'Pëtr Il\'ič Čajkovskij',e:'rom'}};
+// id, compositore, titolo, verifica (1 o 2), curiosità
+const BR=[
+ ['primavera','vivaldi','Le quattro stagioni: «La primavera»',1,'Vivaldi scrisse una poesia per ogni stagione e la musica la racconta: senti il canto degli uccellini?'],
+ ['inverno','vivaldi','Le quattro stagioni: «L\'inverno»',1,'Le note ripetute dei violini fanno sentire il freddo e i denti che battono.'],
+ ['hallelujah','handel','Il Messia: «Hallelujah»',1,'Si racconta che il re d\'Inghilterra si alzò in piedi ascoltandolo: da allora il pubblico si alza.'],
+ ['toccata','bach','Toccata e fuga in re minore',1,'È un brano per organo, lo strumento che Bach suonava in chiesa.'],
+ ['violoncello','bach','Suite per violoncello n. 1, Preludio',1,'Un violoncello da solo, senza orchestra: qui suona il grande Pablo Casals.'],
+ ['aria','bach','Aria sulla quarta corda',1,'Una melodia lenta e cantabile sopra un basso che cammina sempre: il basso continuo.'],
+ ['sorpresa','haydn','Sinfonia n. 94 «La sorpresa»',1,'Una melodia piano piano… e poi un colpo fortissimo per svegliare chi si era addormentato!'],
+ ['nachtmusik','mozart','Eine kleine Nachtmusik',1,'Vuol dire «Piccola serenata notturna»: è per orchestra d\'archi.'],
+ ['lacrimosa','mozart','Requiem: «Lacrimosa»',1,'Mozart morì mentre scriveva il Requiem: si fermò proprio al Lacrimosa.'],
+ ['regina','mozart','Il flauto magico: aria della Regina della notte',1,'La Regina della notte canta note altissime e velocissime: è una delle arie più difficili.'],
+ ['quinta','beethoven','Sinfonia n. 5 (1° movimento)',1,'Le quattro note più famose della musica: «il destino che bussa alla porta».'],
+ ['chiarodiluna','beethoven','Sonata «Al chiaro di luna»',1,'Il nome «chiaro di luna» non è di Beethoven: lo inventò un poeta dopo la sua morte.'],
+ ['ode','beethoven','Sinfonia n. 9: «Inno alla gioia»',1,'Beethoven la scrisse quasi senza sentire. Oggi è l\'inno dell\'Unione Europea.'],
+ ['notturno','chopin','Notturno op. 9 n. 2',2,'Chopin è il «poeta del pianoforte»: una melodia dolce e piena di decorazioni.'],
+ ['valchirie','wagner','La Valchiria: «La cavalcata delle Valchirie»',2,'Le Valchirie sono guerriere delle leggende del Nord che volano su cavalli alati.'],
+ ['vapensiero','verdi','Nabucco: «Va, pensiero»',2,'Il coro degli Ebrei che sognano la loro patria divenne un simbolo dell\'unità d\'Italia.'],
+ ['nessundorma','puccini','Turandot: «Nessun dorma»',2,'Il principe Calaf canta che all\'alba vincerà: «Vincerò!»'],
+ ['cigni','tchai','Il lago dei cigni',2,'Il balletto della principessa trasformata in cigno: il tema è suonato dall\'oboe.'],
+ ['schiaccianoci','tchai','Lo schiaccianoci',2,'Il balletto di Natale: questa è la danza russa (Trepak).']
+].map(([id,c,t,v,f])=>({id,c,t,v,f,e:CO[c].e}));
+const by=Object.fromEntries(BR.map(b=>[b.id,b]));
+// Beethoven è tra Classicismo e Romanticismo: valgono tutte e due
+const okEp=b=>b.c==='beethoven'?['cla','rom']:[b.e];
+const CRED={
+ primavera:'John Harrison e Wichita State University Chamber Players (CC BY-SA 3.0)',
+ inverno:'John Harrison e Wichita State University Chamber Players (CC BY-SA 3.0)',
+ hallelujah:'Sadler\'s Wells Orchestra and Chorus, 1939 (78 giri, Great 78 Project)',
+ toccata:'Geraint Jones, organo, 1950 (78 giri, Great 78 Project)',
+ violoncello:'Pablo Casals, violoncello, 1938',
+ aria:'United States Air Force Band (pubblico dominio)',
+ sorpresa:'Boston Symphony Orchestra, dir. Serge Koussevitzky, 1929 (pubblico dominio)',
+ nachtmusik:'Advent Chamber Orchestra (Free Music Archive, CC BY)',
+ lacrimosa:'Wiener Philharmoniker e Coro dell\'Opera di Stato di Vienna, dir. Bruno Walter, 1956',
+ regina:'Frieda Hempel, soprano, 1911 (pubblico dominio)',
+ quinta:'registrazione libera da Wikimedia Commons (pubblico dominio)',
+ chiarodiluna:'Frederic Lamond, pianoforte, 1922 (pubblico dominio)',
+ ode:'Coro e Orchestra dell\'Opera di Stato di Berlino (78 giri, Great 78 Project)',
+ notturno:'Leopold Godowsky, pianoforte, 1913 (Library of Congress, pubblico dominio)',
+ valchirie:'National Park Service, Edison (pubblico dominio)',
+ vapensiero:'Corale «G. Verdi» di Milano (78 giri, Great 78 Project)',
+ nessundorma:'Jussi Björling, tenore, 1944',
+ cigni:'London Philharmonic Orchestra, 1933 (78 giri, Great 78 Project)',
+ schiaccianoci:'United States Marine Band (pubblico dominio)'};
+// livelli: in ognuno ci sono brani di tutte e tre le epoche
+const L1=['primavera','hallelujah','nachtmusik','quinta','valchirie','cigni'];
+const L2=['inverno','toccata','sorpresa','regina','chiarodiluna','notturno','nessundorma'];
+const L3=['violoncello','aria','lacrimosa','ode','vapensiero','schiaccianoci'];
+const LV=[
+ {ids:L1,t:'6 brani famosissimi'},
+ {ids:L2,t:'altri 7 brani'},
+ {ids:L3,t:'gli ultimi 6 brani'},
+ {ids:BR.map(b=>b.id),t:'tutti i 19 brani insieme'}];
+const MODES=[
+ {v:'1',t:'Tutti i livelli (dal livello 1)',lv:[0,1,2,3]},
+ {v:'2',t:'Dal livello 2',lv:[1,2,3]},
+ {v:'3',t:'Dal livello 3',lv:[2,3]},
+ {v:'4',t:'Livello 4: tutti i 19 brani',lv:[3]},
+ {v:'v1',t:'Ripasso prima verifica (13 brani)',sets:[BR.filter(b=>b.v===1).map(b=>b.id)]},
+ {v:'v2',t:'Ripasso seconda verifica (6 brani)',sets:[BR.filter(b=>b.v===2).map(b=>b.id)]}];
+const S={sound:'on',dur:'30'};
+try{const v=JSON.parse(localStorage.getItem('braniOpt')||'{}');for(const k in S)if(v[k])S[k]=v[k]}catch(e){}
+let mode=MODES[0],plan=[],li=0,err=0,cur=null,queue=[],size=0,t0=0,lock=false,step=1;
+const $=id=>document.getElementById(id);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+// --- audio ---
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const STOP='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+const audio={};let playing=null,limit=0,raf=0,learnBtn=null;
+function play(id,lim){
+  stop();
+  const a=audio[id]||(audio[id]=new Audio(SND+id+'.mp3'));playing=a;limit=lim||0;a.currentTime=0;
+  a.onended=stop;
+  a.play().then(()=>{if(playing===a)setOn(true)}).catch(()=>setOn(false));
+  setOn(true);tick();
+}
+function tick(){
+  cancelAnimationFrame(raf);
+  if(!playing)return;
+  const a=playing,end=limit||a.duration||30;
+  if(limit&&a.currentTime>=limit){stop();return}
+  $('prog').style.width=Math.min(100,a.currentTime/end*100)+'%';
+  raf=requestAnimationFrame(tick);
+}
+function setOn(on){
+  $('play').classList.toggle('on',on);$('play').innerHTML=on?STOP:PLAY;
+  $('play').setAttribute('aria-label',on?'Ferma la musica':'Ascolta il brano');
+  if(learnBtn)learnBtn.classList.toggle('on',on);
+}
+function stop(){
+  cancelAnimationFrame(raf);
+  if(playing){playing.pause();playing=null}
+  setOn(false);if(learnBtn){learnBtn.classList.remove('on');learnBtn=null}
+}
+let ac;
+function sfx(good){
+  if(S.sound!=='on')return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime;
+    const tone=(f,type,at,dur,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(vol,t+at+.005);g.gain.exponentialRampToValueAtTime(.0001,t+at+dur);
+      o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+dur+.05);return o};
+    if(good){[[1568,0],[2093,.12]].forEach(([f,at])=>{tone(f,'sine',at,.7,.12);tone(f*2.76,'sine',at,.3,.03)})}
+    else{const o=tone(196,'square',0,.4,.06);o.frequency.linearRampToValueAtTime(110,t+.35);tone(98,'sawtooth',0,.4,.04)}
+  }catch(e){}
+}
+
+// --- gioco ---
+function pool(){return mode.sets?mode.sets[li]:LV[plan[li]].ids}
+function drawMeter(done){const n=mode.sets?mode.sets.length:plan.length;$('meter').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}
+function levelName(){return mode.sets?mode.t:'Livello '+(plan[li]+1)}
+function newQ(){
+  if(!queue.length){queue=shuffle(pool().slice());size=queue.length}
+  stop();cur=by[queue.shift()];lock=false;step=1;
+  const c=$('card');c.classList.remove('done');c.dataset.e='';
+  $('tag').textContent=levelName()+' · '+(size-queue.length)+' di '+size;
+  ['s1','s2','s3'].forEach(s=>{$(s).className='';$(s).removeAttribute('data-e');$(s).querySelector('b').textContent='?'});
+  $('prog').style.width='0';
+  drawStep();
+  c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');
+  play(cur.id,S.dur==='10'?10:0);
+}
+const ASK={1:'In quale epoca è stato scritto?',2:'Chi è il compositore?',3:'Come si chiama il brano?'};
+function drawStep(){
+  ['s1','s2','s3'].forEach((s,i)=>$(s).classList.toggle('cur',i+1===step));
+  $('prompt').textContent=ASK[step];
+  $('msg').textContent='Ascolta e rispondi: prima l\'epoca, poi il compositore, poi il titolo.';
+  let html='',cls='';
+  if(step===1){
+    html=Object.entries(EP).map(([k,x])=>`<button data-v="${k}" data-e="${k}">${x.n}<small>${x.y}</small></button>`).join('');
+  }else if(step===2){
+    // il compositore giusto e altri 3 (prima quelli della stessa epoca, così bisogna ascoltare bene)
+    const same=shuffle(Object.keys(CO).filter(k=>k!==cur.c&&CO[k].e===cur.e));
+    const other=shuffle(Object.keys(CO).filter(k=>k!==cur.c&&CO[k].e!==cur.e));
+    const pick=shuffle([cur.c,...same.slice(0,2),...other].slice(0,4));
+    html=pick.map(k=>`<button data-v="${k}">${CO[k].n}</button>`).join('');cls='four comp';
+  }else{
+    // il titolo giusto, gli altri dello stesso compositore e poi altri a caso
+    const same=shuffle(BR.filter(b=>b.c===cur.c&&b.id!==cur.id));
+    const other=shuffle(BR.filter(b=>b.c!==cur.c));
+    const pick=shuffle([cur,...same.slice(0,2),...other].slice(0,4));
+    html=pick.map(b=>`<button data-v="${b.id}">${b.t}</button>`).join('');cls='four tit';
+  }
+  $('ans').className=cls;$('ans').innerHTML=html;
+}
+function answer(btn){
+  if(lock||!cur)return;
+  const v=btn.dataset.v;
+  const right=step===1?okEp(cur).includes(v):step===2?v===cur.c:v===cur.id;
+  if(!right){
+    sfx(false);err++;$('err').textContent=err;btn.classList.add('no');
+    const c=$('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+    return;
+  }
+  sfx(true);btn.classList.add('yes');lock=true;
+  const box=$('s'+step);box.classList.add('ok');box.classList.remove('cur');
+  if(step===1){box.dataset.e=v;box.querySelector('b').textContent=cur.c==='beethoven'?'Classicismo / Romanticismo':EP[v].n}
+  if(step===2){box.querySelector('b').textContent=CO[cur.c].n}
+  if(step===3){box.querySelector('b').textContent=cur.t}
+  if(step<3){
+    const note=step===1&&cur.c==='beethoven'?'<b>Giusto!</b> È Beethoven: il «ponte» tra Classicismo e Romanticismo, valgono tutte e due.':'<b>Giusto!</b>';
+    setTimeout(()=>{step++;lock=false;drawStep();$('msg').innerHTML=note+' '+ASK[step]},650);
+    return;
+  }
+  const c=$('card');c.dataset.e=cur.e;c.classList.add('done');$('tag').textContent='Bravo!';
+  $('ans').className='hide';$('prompt').textContent='Premi «Avanti» quando vuoi';
+  $('msg').innerHTML=`<b>${CO[cur.c].f}, ${cur.t}.</b> ${cur.f}`;
+  $('nextB').focus();
+}
+function next(){
+  if(queue.length)return newQ();
+  drawMeter(li+1);
+  const n=mode.sets?mode.sets.length:plan.length;
+  if(li>=n-1)return finish();
+  li++;$('lvl').textContent=mode.sets?'R':plan[li]+1;newQ();
+}
+function finish(){
+  stop();
+  const sec=Math.round((Date.now()-t0)/1000);
+  $('endText').textContent=err===0?'Tutti i brani riconosciuti senza errori: sei pronto per la verifica!':'Hai riconosciuto tutti i brani. Riprova per fare meno errori!';
+  $('eErr').textContent=err;$('eTime').textContent=fmt(sec);
+  record(sec);
+  $('end').hidden=false;$('again').focus();
+}
+function start(){
+  mode=MODES.find(m=>m.v===$('from').value)||MODES[0];plan=mode.lv||[];li=0;err=0;queue=[];t0=Date.now();
+  try{localStorage.setItem('braniOpt',JSON.stringify(S))}catch(e){}
+  $('err').textContent=0;$('lvl').textContent=mode.sets?'R':plan[0]+1;
+  $('start').hidden=true;$('end').hidden=true;
+  drawMeter(0);newQ();
+}
+$('from').innerHTML=MODES.map(m=>`<option value="${m.v}">${m.t}</option>`).join('');
+// pannello «Ascolta tutti i brani»
+$('learnG').innerHTML=Object.entries(EP).map(([e,x])=>`<div class="ep" style="--c:var(--${e})"><h3>${x.n} <small>${x.y}</small></h3><p>${cap(x.d)}</p><div class="row">`+
+  BR.filter(b=>b.e===e).map(b=>`<button data-id="${b.id}"><i>${PLAY}</i><span>${b.t}<small>${CO[b.c].f}</small></span></button>`).join('')+'</div></div>').join('')+
+  '<p style="font-size:14px">Beethoven è il «ponte» tra Classicismo e Romanticismo: nel gioco valgono tutte e due le epoche.</p>';
+$('learnG').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(learnBtn===b){stop();return}
+  play(b.dataset.id);learnBtn=b;b.classList.add('on')});
+$('credits').innerHTML=BR.map(b=>`<li><b>${CO[b.c].n}, ${b.t}</b>: ${CRED[b.id]}</li>`).join('')+'<li>Registrazioni libere o storiche, da archive.org. Gli estratti sono stati tagliati e normalizzati per il gioco.</li>';
+document.querySelectorAll('.seg').forEach(seg=>{
+  const k=seg.dataset.k,sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
+  sync();seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;sync()}});
+});
+$('go').onclick=start;
+$('learnBtn').onclick=()=>{$('start').hidden=true;$('learnO').hidden=false};
+$('learnBack').onclick=()=>{stop();$('learnO').hidden=true;$('start').hidden=false};
+$('again').onclick=()=>{$('end').hidden=true;$('start').hidden=false};
+$('menuBtn').onclick=()=>{stop();$('start').hidden=false;$('go').focus()};
+$('play').onclick=()=>{if(!cur)return;if(playing)stop();else play(cur.id,S.dur==='10'?10:0)};
+$('nextB').onclick=next;
+$('ans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(b)});
+document.addEventListener('keydown',e=>{
+  if(!$('start').hidden||!$('end').hidden||!$('learnO').hidden)return;
+  if(e.key===' '&&e.target===document.body){e.preventDefault();$('play').click();return}
+  const b=$('ans').querySelectorAll('button')[+e.key-1];if(b)answer(b);
+});
+setOn(false);drawMeter(0);
+
+const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+function record(sec){
+  $('endH').textContent='Gioco completato';$('endH').classList.remove('party');
+  if(mode.v!=='1'){$('recText').textContent='Il record vale solo giocando tutti i livelli dal livello 1.';return}
+  const K='braniRecord'+(S.dur==='10'?'10':'');
+  let r=null;try{r=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  const better=!r||err<r.err||(err===r.err&&sec<r.sec);
+  if(better){try{localStorage.setItem(K,JSON.stringify({err,sec}))}catch(e){}}
+  if(better&&r){
+    $('endH').textContent='Nuovo record!';$('endH').classList.add('party');
+    $('recText').innerHTML='Record precedente: <b>'+r.err+'</b> errori in <b>'+fmt(r.sec)+'</b>';
+    party();
+  }else if(better){$('recText').textContent='Primo record salvato: prova a batterlo con «Gioca ancora».'}
+  else{$('recText').innerHTML='Record da battere: <b>'+r.err+'</b> errori in <b>'+fmt(r.sec)+'</b>'}
+}
+function party(){
+  if(S.sound==='on'){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;
+    [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64]].forEach(([f,at])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(.18,t+at+.01);g.gain.exponentialRampToValueAtTime(.0001,t+at+(at>.6?.9:.25));o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+1)})}catch(e){}}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('confetti'),x=c.getContext('2d');c.hidden=false;c.width=innerWidth;c.height=innerHeight;
+  const col=['#c97b3a','#2f9e8f','#d9485f','#e2a72e','#3fd17f','#fff'];
+  const P=Array.from({length:160},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.3,s:6+Math.random()*7,c:col[Math.random()*col.length|0]}));
+  const t0p=performance.now();
+  (function stepC(now){x.clearRect(0,0,c.width,c.height);
+    P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(now-t0p<4500)requestAnimationFrame(stepC);else{x.clearRect(0,0,c.width,c.height);c.hidden=true}})(t0p);
+}
+}
+</script>
+<canvas id="confetti" hidden></canvas>
+</body>
+</html>
